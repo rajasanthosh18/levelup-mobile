@@ -22,9 +22,24 @@ Level Up ties habits to accountability (proof you did it) and to physical conseq
 ## Auth (Supabase + Google)
 
 1. Copy `.env.example` to `.env` and set your Supabase URL and anon key (from Dashboard → Connect → Mobile).
-2. In Supabase Dashboard → **Authentication** → **URL Configuration**, add this redirect URL: `levelupmobile://auth/callback` (or `levelupmobile://**`).
+2. In Supabase Dashboard → **Authentication** → **URL Configuration**:
+   - **Site URL**: set to where the app actually runs (e.g. `http://localhost:8081` for Expo web, or your production URL). Do **not** use `http://localhost:3000` unless your app runs on port 3000.
+   - **Redirect URLs**: add both `levelupmobile://auth/callback` (for native) and your web origin + path (e.g. `http://localhost:8081/auth/callback`). This avoids "redirect_uri_mismatch" and "localhost refused to connect".
 3. In **Authentication** → **Providers**, enable **Google** and add your Google OAuth client ID and secret (from [Google Cloud Console](https://console.cloud.google.com/apis/credentials)).
 4. Run the app; the first screen is the login screen with a single **Continue with Google** button.
+
+### Fix "Error 400: redirect_uri_mismatch"
+
+This happens when Google doesn’t recognize the redirect URI that **Supabase** uses. Fix it in **Google Cloud Console**, not in the app:
+
+1. Open [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials).
+2. Edit the **OAuth 2.0 Client ID** you use for Supabase (the **Web application** one where you copied Client ID and Secret into Supabase).
+3. Under **Authorized redirect URIs**, add this **exact** URI (replace `<PROJECT_REF>` with your Supabase project ref from your project URL):
+   ```text
+   https://<PROJECT_REF>.supabase.co/auth/v1/callback
+   ```
+   Example: if your Supabase URL is `https://abcdefghij.supabase.co`, use `https://abcdefghij.supabase.co/auth/v1/callback`.
+4. Save. Changes can take a minute; then try sign-in again.
 
 ## Get started
 

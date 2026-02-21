@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -15,6 +16,13 @@ import {
 // Required for web OAuth redirect
 WebBrowser.maybeCompleteAuthSession();
 
+function getWebOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return 'http://localhost:8081';
+}
+
 export default function GoogleSignInButton() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,10 +31,15 @@ export default function GoogleSignInButton() {
     setLoading(true);
     setError(null);
     try {
-      const redirectTo = makeRedirectUri({
-        scheme: 'levelupmobile',
-        path: 'auth/callback',
-      });
+      // On web, use current origin so redirect comes back to this tab (no localhost:3000).
+      // On native, use custom scheme so the app opens with the OAuth result.
+      const redirectTo =
+        Platform.OS === 'web'
+          ? `${getWebOrigin()}/auth/callback`
+          : makeRedirectUri({
+              scheme: 'levelupmobile',
+              path: 'auth/callback',
+            });
 
       const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -99,10 +112,9 @@ function GoogleIcon() {
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-    maxWidth: 320,
-    alignSelf: 'center',
   },
   button: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -110,7 +122,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     paddingVertical: 16,
     paddingHorizontal: 24,
-    borderRadius: 14,
+    borderRadius: 8,
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.2)',
     shadowColor: '#000',
