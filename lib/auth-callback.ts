@@ -19,7 +19,25 @@ export async function createSessionFromUrl(url: string): Promise<boolean> {
       access_token,
       refresh_token: refresh_token ?? undefined,
     });
-    return !error;
+    if (error) return false;
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.user) {
+      const { id, email } = session.user;
+      const meta = session.user.user_metadata ?? {};
+      await supabase.from('profiles').upsert(
+        {
+          id,
+          email: email ?? null,
+          full_name: meta.full_name ?? meta.name ?? null,
+          avatar_url: meta.avatar_url ?? null,
+        },
+        { onConflict: 'id' }
+      );
+    }
+    return true;
   } catch {
     return false;
   }

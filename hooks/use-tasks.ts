@@ -1,0 +1,74 @@
+import { supabase } from '@/lib/supabase';
+import type { Database } from '@/types/supabase';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+type TaskRow = Database['public']['Tables']['tasks']['Row'];
+type TaskInsert = Database['public']['Tables']['tasks']['Insert'];
+
+const tasksQueryKey = (userId: string | undefined) => ['tasks', userId] as const;
+
+async function fetchTasks(userId: string | undefined): Promise<TaskRow[]> {
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export function useTasks(userId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  const {
+    data: tasks = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: tasksQueryKey(userId),
+    queryFn: () => fetchTasks(userId),
+    enabled: !!userId,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (input: { title: string; description?: string | null }) => {
+      if (!userId) throw new Error('Not signed in');
+      const row: TaskInsert = {
+        user_id: userId,
+        title: input.title.trim(),
+        description: input.description?.trim() || null,
+      };
+      const { error } = await supabase.from('tasks').insert(row);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+    },
+  });
+
+  const createTask = async (input: {
+    title: string;
+    description?: string | null;
+  }) => {
+    try {
+      await createMutation.mutateAsync(input);
+      return { error: null };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to create task',
+      };
+    }
+  };
+
+  const error = queryError ? queryError.message : null;
+
+  return {
+    tasks,
+    loading,
+    error,
+    createTask,
+    refetch,
+  };
+}

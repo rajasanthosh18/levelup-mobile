@@ -1,6 +1,9 @@
 import { createSessionFromUrl } from '@/lib/auth-callback';
 import { supabase } from '@/lib/supabase';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { makeRedirectUri } from 'expo-auth-session';
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -23,11 +26,18 @@ function getWebOrigin(): string {
   return 'http://localhost:8081';
 }
 
+const GOOGLE_G_ICON = require('@/assets/images/google-g.png');
+
 export default function GoogleSignInButton() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [iconError, setIconError] = useState(false);
+  const colorScheme = useColorScheme() ?? 'light';
 
   const handlePress = async () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     setLoading(true);
     setError(null);
     try {
@@ -64,7 +74,7 @@ export default function GoogleSignInButton() {
         const ok = await createSessionFromUrl(result.url);
         if (ok) router.replace('/(tabs)');
       } else if (result.type === 'cancel') {
-        // User closed the browser
+        // User closed the browser; do not show an error
       } else {
         setError('Sign-in was cancelled or failed');
       }
@@ -76,24 +86,33 @@ export default function GoogleSignInButton() {
     }
   };
 
+  const buttonBorderColor =
+    colorScheme === 'light' ? '#e2e8f0' : 'rgba(255,255,255,0.2)';
+
   return (
     <View style={styles.wrapper}>
       <Pressable
         style={({ pressed }) => [
           styles.button,
+          { borderColor: buttonBorderColor },
           pressed && styles.buttonPressed,
           loading && styles.buttonDisabled,
         ]}
         onPress={handlePress}
         disabled={loading}
+        accessibilityLabel="Continue with Google"
+        accessibilityRole="button"
+        accessibilityState={{ busy: loading }}
       >
         {loading ? (
           <ActivityIndicator color="#1a1a1a" />
         ) : (
-          <>
-            <GoogleIcon />
-            <Text style={styles.buttonText}>Continue with Google</Text>
-          </>
+          <View style={styles.buttonContent}>
+            <GoogleIcon onError={() => setIconError(true)} useFallback={iconError} />
+            <Text style={styles.buttonText} allowFontScaling={true}>
+              Continue with Google
+            </Text>
+          </View>
         )}
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -101,10 +120,27 @@ export default function GoogleSignInButton() {
   );
 }
 
-function GoogleIcon() {
+function GoogleIcon({
+  onError,
+  useFallback,
+}: {
+  onError: () => void;
+  useFallback: boolean;
+}) {
+  if (useFallback) {
+    return (
+      <View style={styles.icon}>
+        <Text style={styles.g}>G</Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.icon}>
-      <Text style={styles.g}>G</Text>
+      <Image
+        source={GOOGLE_G_ICON}
+        style={styles.iconImage}
+        onError={onError}
+      />
     </View>
   );
 }
@@ -118,18 +154,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
     backgroundColor: '#fff',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 8,
+    paddingVertical: 20,
+    paddingHorizontal: 28,
+    borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.2)',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 4,
+  },
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
   },
   buttonPressed: {
     opacity: 0.9,
@@ -138,20 +178,25 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   buttonText: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#1a1a1a',
+    fontSize: 18,
+    fontWeight: '600' as const,
+    color: '#000000',
+    minWidth: 200,
   },
   icon: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
     borderRadius: 4,
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconImage: {
+    width: 28,
+    height: 28,
+  },
   g: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: '#4285F4',
   },
