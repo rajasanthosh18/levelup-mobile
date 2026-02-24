@@ -27,9 +27,11 @@ export function TabBarCenterButton(props: BottomTabBarButtonProps) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginTop: -20,
+    flex: 1,
+    marginTop: -24,
     alignItems: 'center',
     justifyContent: 'center',
+    minWidth: 72,
   },
   diamond: {
     width: SIZE,

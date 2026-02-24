@@ -5,7 +5,6 @@ import { View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
 import { HapticTab } from '@/components/haptic-tab';
-import { TabBarCenterButton } from '@/components/tab-bar-center-button';
 
 const TAB_BAR_BG = '#1a1a2e';
 const TAB_ACTIVE = '#a78bfa';
@@ -44,15 +43,6 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="add"
-          options={{
-            title: 'Add',
-            tabBarIcon: () => null,
-            tabBarLabel: () => null,
-            tabBarButton: (props) => <TabBarCenterButton {...props} />,
-          }}
-        />
-        <Tabs.Screen
           name="todos"
           options={{
             title: "To Do's",
@@ -66,6 +56,12 @@ export default function TabLayout() {
             title: 'Rewards',
             tabBarIcon: ({ color }) => <MaterialIcons name="card-giftcard" size={24} color={color} />,
             tabBarBadge: 1,
+          }}
+        />
+        <Tabs.Screen
+          name="add"
+          options={{
+            href: null,
           }}
         />
         <Tabs.Screen

@@ -1,27 +1,41 @@
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useTasks } from '@/hooks/use-tasks';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { StyleSheet } from 'react-native';
+import { CreateTaskForm } from '@/components/create-task-form';
+import { StyleSheet, View } from 'react-native';
+
+const BAR_BG = '#151718';
 
 export default function AddScreen() {
+  const { session } = useAuthContext();
+  const userId = session?.user?.id;
+  const { createTask } = useTasks(userId);
+
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Add
-      </ThemedText>
-      <ThemedText style={styles.empty}>Add a Habit, Daily or To Do.</ThemedText>
-    </ThemedView>
+    <View style={styles.container}>
+      <View style={styles.main}>
+        <ThemedText style={styles.hint}>Tasks for today</ThemedText>
+      </View>
+      <CreateTaskForm
+        onCreate={createTask}
+        showError={true}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 24,
+    backgroundColor: BAR_BG,
   },
-  title: {
-    marginBottom: 16,
+  main: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 16,
   },
-  empty: {
-    opacity: 0.7,
+  hint: {
+    fontSize: 15,
+    color: '#9BA1A6',
   },
 });

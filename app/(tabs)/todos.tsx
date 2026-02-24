@@ -1,27 +1,5 @@
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { StyleSheet } from 'react-native';
+import { InboxStyleTaskPage } from '@/components/inbox-style-task-page';
 
 export default function TodosScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        To Do's
-      </ThemedText>
-      <ThemedText style={styles.empty}>No to do's yet.</ThemedText>
-    </ThemedView>
-  );
+  return <InboxStyleTaskPage title="Inbox" fabColor="#a78bfa" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-  },
-  title: {
-    marginBottom: 16,
-  },
-  empty: {
-    opacity: 0.7,
-  },
-});

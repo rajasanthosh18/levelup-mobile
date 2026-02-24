@@ -33,14 +33,40 @@ export function useTasks(userId: string | undefined) {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (input: { title: string; description?: string | null }) => {
+    mutationFn: async (input: {
+      title: string;
+      description?: string | null;
+      due_date?: string | null;
+    }) => {
       if (!userId) throw new Error('Not signed in');
       const row: TaskInsert = {
         user_id: userId,
         title: input.title.trim(),
         description: input.description?.trim() || null,
+        due_date: input.due_date ?? null,
       };
       const { error } = await supabase.from('tasks').insert(row);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      taskId,
+      updates,
+    }: {
+      taskId: string;
+      updates: { completed?: boolean };
+    }) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase
+        .from('tasks')
+        .update(updates)
+        .eq('id', taskId)
+        .eq('user_id', userId);
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
@@ -51,6 +77,7 @@ export function useTasks(userId: string | undefined) {
   const createTask = async (input: {
     title: string;
     description?: string | null;
+    due_date?: string | null;
   }) => {
     try {
       await createMutation.mutateAsync(input);
@@ -62,6 +89,20 @@ export function useTasks(userId: string | undefined) {
     }
   };
 
+  const updateTask = async (
+    taskId: string,
+    updates: { completed?: boolean }
+  ): Promise<{ error: string | null }> => {
+    try {
+      await updateMutation.mutateAsync({ taskId, updates });
+      return { error: null };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to update task',
+      };
+    }
+  };
+
   const error = queryError ? queryError.message : null;
 
   return {
@@ -69,6 +110,7 @@ export function useTasks(userId: string | undefined) {
     loading,
     error,
     createTask,
+    updateTask,
     refetch,
   };
 }
