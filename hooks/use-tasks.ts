@@ -76,6 +76,21 @@ export function useTasks(userId: string | undefined) {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .eq('id', taskId)
+        .eq('user_id', userId);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+    },
+  });
+
   const createTask = async (input: {
     title: string;
     description?: string | null;
@@ -106,6 +121,17 @@ export function useTasks(userId: string | undefined) {
     }
   };
 
+  const deleteTask = async (taskId: string): Promise<{ error: string | null }> => {
+    try {
+      await deleteMutation.mutateAsync(taskId);
+      return { error: null };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to delete task',
+      };
+    }
+  };
+
   const error = queryError ? queryError.message : null;
 
   return {
@@ -114,6 +140,7 @@ export function useTasks(userId: string | undefined) {
     error,
     createTask,
     updateTask,
+    deleteTask,
     refetch,
   };
 }

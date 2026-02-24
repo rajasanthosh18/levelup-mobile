@@ -2,7 +2,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTasks } from '@/hooks/use-tasks';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,7 +52,7 @@ export default function TaskDetailScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
-  const { tasks, loading, updateTask } = useTasks(userId);
+  const { tasks, loading, updateTask, deleteTask } = useTasks(userId);
 
   const task = id ? tasks.find((t) => t.id === id) : null;
   const priority = (task?.priority ?? 'none') as TaskPriority;
@@ -67,6 +67,23 @@ export default function TaskDetailScreen() {
   const toggleComplete = () => {
     if (!task || !userId) return;
     updateTask(task.id, { completed: !task.completed });
+  };
+
+  const handleDelete = async () => {
+    if (!task || !userId) return;
+    const result = await deleteTask(task.id);
+    if (result.error) {
+      Alert.alert('Error', result.error);
+    } else {
+      router.back();
+    }
+  };
+
+  const showDeleteMenu = () => {
+    Alert.alert('Delete task?', 'This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: handleDelete },
+    ]);
   };
 
   if (!id) {
@@ -123,7 +140,7 @@ export default function TaskDetailScreen() {
           <Pressable onPress={cyclePriority} style={{ padding: 8 }} hitSlop={12}>
             <MaterialIcons name="flag" size={24} color={getPriorityColor(priority)} />
           </Pressable>
-          <Pressable style={{ padding: 8 }} hitSlop={12}>
+          <Pressable onPress={showDeleteMenu} style={{ padding: 8 }} hitSlop={12}>
             <MaterialIcons name="more-vert" size={24} color={TEXT_PRIMARY} />
           </Pressable>
         </View>
