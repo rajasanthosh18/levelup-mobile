@@ -2,6 +2,9 @@
  * Supabase Database types for profiles and tasks.
  * Regenerate with: npx supabase gen types typescript --project-id <ref> > types/supabase.ts
  */
+
+export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
+
 export type Json =
   | string
   | number
@@ -47,6 +50,7 @@ export interface Database {
           description: string | null;
           due_date: string | null;
           completed: boolean;
+          priority: string;
           created_at: string;
           updated_at: string;
         };
@@ -57,6 +61,7 @@ export interface Database {
           description?: string | null;
           due_date?: string | null;
           completed?: boolean;
+          priority?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -67,6 +72,7 @@ export interface Database {
           description?: string | null;
           due_date?: string | null;
           completed?: boolean;
+          priority?: string | null;
           created_at?: string;
           updated_at?: string;
         };

@@ -37,6 +37,7 @@ export function useTasks(userId: string | undefined) {
       title: string;
       description?: string | null;
       due_date?: string | null;
+      priority?: string | null;
     }) => {
       if (!userId) throw new Error('Not signed in');
       const row: TaskInsert = {
@@ -44,6 +45,7 @@ export function useTasks(userId: string | undefined) {
         title: input.title.trim(),
         description: input.description?.trim() || null,
         due_date: input.due_date ?? null,
+        priority: input.priority ?? 'none',
       };
       const { error } = await supabase.from('tasks').insert(row);
       if (error) throw new Error(error.message);
@@ -59,7 +61,7 @@ export function useTasks(userId: string | undefined) {
       updates,
     }: {
       taskId: string;
-      updates: { completed?: boolean };
+      updates: { completed?: boolean; priority?: string | null };
     }) => {
       if (!userId) throw new Error('Not signed in');
       const { error } = await supabase
@@ -78,6 +80,7 @@ export function useTasks(userId: string | undefined) {
     title: string;
     description?: string | null;
     due_date?: string | null;
+    priority?: string | null;
   }) => {
     try {
       await createMutation.mutateAsync(input);
@@ -91,7 +94,7 @@ export function useTasks(userId: string | undefined) {
 
   const updateTask = async (
     taskId: string,
-    updates: { completed?: boolean }
+    updates: { completed?: boolean; priority?: string | null }
   ): Promise<{ error: string | null }> => {
     try {
       await updateMutation.mutateAsync({ taskId, updates });

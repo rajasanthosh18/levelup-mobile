@@ -37,8 +37,8 @@ export default function TabLayout() {
         <Tabs.Screen
           name="dailies"
           options={{
-            title: 'Dailies',
-            tabBarIcon: ({ color }) => <MaterialIcons name="calendar-today" size={24} color={color} />,
+            title: 'Challenge',
+            tabBarIcon: ({ color }) => <MaterialIcons name="emoji-events" size={24} color={color} />,
             tabBarBadge: 1,
           }}
         />
@@ -53,8 +53,8 @@ export default function TabLayout() {
         <Tabs.Screen
           name="rewards"
           options={{
-            title: 'Rewards',
-            tabBarIcon: ({ color }) => <MaterialIcons name="card-giftcard" size={24} color={color} />,
+            title: 'Profile',
+            tabBarIcon: ({ color }) => <MaterialIcons name="person" size={24} color={color} />,
             tabBarBadge: 1,
           }}
         />

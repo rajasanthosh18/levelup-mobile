@@ -1,5 +1,6 @@
 import { DatePickerModal } from '@/components/date-picker-modal';
 import { ThemedText } from '@/components/themed-text';
+import type { TaskPriority } from '@/types/supabase';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -27,11 +28,27 @@ function formatDueDateLabel(d: Date): string {
   return `${months[d.getMonth()]} ${d.getDate()}`;
 }
 
+const PRIORITY_ORDER: TaskPriority[] = ['none', 'low', 'medium', 'high'];
+
+function getPriorityFlagColor(p: TaskPriority): string {
+  switch (p) {
+    case 'high':
+      return '#f97316';
+    case 'medium':
+      return '#fb923c';
+    case 'low':
+      return '#fdba74';
+    default:
+      return '#9BA1A6';
+  }
+}
+
 export type CreateTaskFormProps = {
   onCreate: (input: {
     title: string;
     description?: string | null;
     due_date?: string | null;
+    priority?: string | null;
   }) => Promise<{ error: string | null }>;
   onSuccess?: () => void;
   /** When true, show error text in the form (e.g. in modal). */
@@ -55,6 +72,7 @@ export function CreateTaskForm({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState<Date | null>(null);
+  const [priority, setPriority] = useState<TaskPriority>('none');
   const [showPicker, setShowPicker] = useState(false);
   const [showDescription, setShowDescription] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +95,7 @@ export function CreateTaskForm({
       title: t,
       description: description.trim() || undefined,
       due_date: dueDate ? dueDate.toISOString() : null,
+      priority: priority === 'none' ? null : priority,
     });
     setSubmitting(false);
     if (result.error) {
@@ -85,6 +104,7 @@ export function CreateTaskForm({
       setTitle('');
       setDescription('');
       setDueDate(null);
+      setPriority('none');
       onSuccess?.();
     }
   };
@@ -142,8 +162,10 @@ export function CreateTaskForm({
               {dueDate ? formatDueDateLabel(dueDate) : 'Today'}
             </ThemedText>
           </Pressable>
-          <Pressable style={styles.accessoryBtn}>
-            <MaterialIcons name="flag" size={20} color="#9BA1A6" />
+          <Pressable
+            style={styles.accessoryBtn}
+            onPress={() => setPriority(PRIORITY_ORDER[(PRIORITY_ORDER.indexOf(priority) + 1) % 4])}>
+            <MaterialIcons name="flag" size={20} color={getPriorityFlagColor(priority)} />
           </Pressable>
           <Pressable style={styles.accessoryBtn}>
             <MaterialIcons name="label" size={20} color="#9BA1A6" />

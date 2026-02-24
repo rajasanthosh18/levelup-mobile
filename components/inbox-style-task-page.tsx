@@ -16,6 +16,7 @@ import {
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
 import type { Database } from '@/types/supabase';
 
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
@@ -39,11 +40,19 @@ const DEFAULT_FAB_COLOR = '#a78bfa';
 
 export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: InboxStyleTaskPageProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
   const { tasks, loading, error, createTask, updateTask } = useTasks(userId);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(true);
+
+  const openTaskDetail = useCallback(
+    (taskId: string) => {
+      router.push({ pathname: `/task/[id]` as const, params: { id: taskId, listTitle: title } });
+    },
+    [router, title]
+  );
 
   const incomplete = useMemo(() => tasks.filter((t) => !t.completed), [tasks]);
   const completed = useMemo(() => tasks.filter((t) => t.completed), [tasks]);
@@ -92,20 +101,21 @@ export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: Inbo
             <ThemedText style={styles.emptyCard}>No tasks</ThemedText>
           ) : (
             incomplete.map((item) => (
-              <Pressable
-                key={item.id}
-                style={styles.taskRow}
-                onPress={() => handleToggleComplete(item)}>
-                <View style={styles.checkbox}>
+              <View key={item.id} style={styles.taskRow}>
+                <Pressable
+                  style={styles.checkbox}
+                  onPress={() => handleToggleComplete(item)}>
                   <MaterialIcons name="check-box-outline-blank" size={24} color="#9BA1A6" />
-                </View>
-                <View style={styles.taskContent}>
+                </Pressable>
+                <Pressable
+                  style={styles.taskContent}
+                  onPress={() => openTaskDetail(item.id)}>
                   <ThemedText style={styles.taskTitle}>{item.title}</ThemedText>
-                </View>
+                </Pressable>
                 {item.description ? (
                   <MaterialIcons name="description" size={20} color="#9BA1A6" />
                 ) : null}
-              </Pressable>
+              </View>
             ))
           )}
         </View>
@@ -129,25 +139,26 @@ export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: Inbo
               <ThemedText style={styles.emptyCard}>No completed tasks</ThemedText>
             ) : (
               completed.map((item) => (
-                <Pressable
-                  key={item.id}
-                  style={styles.taskRow}
-                  onPress={() => handleToggleComplete(item)}>
-                  <View style={styles.checkbox}>
+                <View key={item.id} style={styles.taskRow}>
+                  <Pressable
+                    style={styles.checkbox}
+                    onPress={() => handleToggleComplete(item)}>
                     <MaterialIcons name="check-box" size={24} color="#22c55e" />
-                  </View>
-                  <View style={styles.taskContent}>
+                  </Pressable>
+                  <Pressable
+                    style={styles.taskContent}
+                    onPress={() => openTaskDetail(item.id)}>
                     <ThemedText style={[styles.taskTitle, styles.taskTitleCompleted]}>
                       {item.title}
                     </ThemedText>
-                  </View>
+                  </Pressable>
                   <ThemedText style={styles.taskDate}>
                     {formatTaskDate(item.updated_at)}
                   </ThemedText>
                   {item.description ? (
                     <MaterialIcons name="description" size={20} color="#9BA1A6" />
                   ) : null}
-                </Pressable>
+                </View>
               ))
             ))}
           {completedOpen && completed.length > 0 ? (
