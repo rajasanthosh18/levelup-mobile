@@ -7,6 +7,8 @@ export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
 export type TaskPenaltyType = 'push_ups' | 'squats' | 'plank_sec' | 'burpees' | 'custom';
 
+export type HabitFrequencyType = 'daily' | 'days_of_week' | 'times_per_week';
+
 export type Json =
   | string
   | number
@@ -183,6 +185,73 @@ export interface Database {
           id?: string;
           user_id?: string;
           name?: string;
+          created_at?: string;
+        };
+      };
+      habits: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          description: string | null;
+          frequency_type: string;
+          frequency_value: Json | null;
+          color: string | null;
+          icon: string | null;
+          is_archived: boolean;
+          start_date: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title: string;
+          description?: string | null;
+          frequency_type?: string;
+          frequency_value?: Json | null;
+          color?: string | null;
+          icon?: string | null;
+          is_archived?: boolean;
+          start_date?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          title?: string;
+          description?: string | null;
+          frequency_type?: string;
+          frequency_value?: Json | null;
+          color?: string | null;
+          icon?: string | null;
+          is_archived?: boolean;
+          start_date?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      habit_completions: {
+        Row: {
+          id: string;
+          habit_id: string;
+          user_id: string;
+          completed_date: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          habit_id: string;
+          user_id: string;
+          completed_date: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          habit_id?: string;
+          user_id?: string;
+          completed_date?: string;
           created_at?: string;
         };
       };

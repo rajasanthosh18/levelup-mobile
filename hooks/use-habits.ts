@@ -1,0 +1,317 @@
+import { supabase } from '@/lib/supabase';
+import type { Database } from '@/types/supabase';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+type HabitRow = Database['public']['Tables']['habits']['Row'];
+type HabitInsert = Database['public']['Tables']['habits']['Insert'];
+type HabitUpdate = Database['public']['Tables']['habits']['Update'];
+type HabitCompletionRow = Database['public']['Tables']['habit_completions']['Row'];
+type HabitCompletionInsert = Database['public']['Tables']['habit_completions']['Insert'];
+
+const habitsQueryKey = (userId: string | undefined) => ['habits', userId] as const;
+const habitCompletionsQueryKey = (userId: string | undefined) =>
+  ['habitCompletions', userId] as const;
+
+export { habitsQueryKey, habitCompletionsQueryKey };
+
+async function fetchHabits(userId: string | undefined): Promise<HabitRow[]> {
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from('habits')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('is_archived', false)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+async function fetchHabitCompletions(
+  userId: string | undefined
+): Promise<HabitCompletionRow[]> {
+  if (!userId) return [];
+  const since = new Date();
+  since.setDate(since.getDate() - 60);
+  const sinceStr = since.toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from('habit_completions')
+    .select('*')
+    .eq('user_id', userId)
+    .gte('completed_date', sinceStr)
+    .order('completed_date', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+function getTodayDateString(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getDayOfWeek(date: Date): number {
+  return date.getDay();
+}
+
+export function isDueToday(habit: HabitRow): boolean {
+  const type = habit.frequency_type;
+  if (type === 'daily') return true;
+  if (type === 'days_of_week') {
+    const value = habit.frequency_value as { days?: number[] } | null;
+    const days = value?.days ?? [];
+    const today = getDayOfWeek(new Date());
+    return days.includes(today);
+  }
+  if (type === 'times_per_week') return true;
+  return true;
+}
+
+export function getStreakForHabit(
+  habitId: string,
+  completions: HabitCompletionRow[],
+  habit: HabitRow
+): { current: number; longest: number } {
+  const byHabit = completions
+    .filter((c) => c.habit_id === habitId)
+    .map((c) => c.completed_date)
+    .sort()
+    .reverse();
+  const uniqueDates = [...new Set(byHabit)];
+
+  let current = 0;
+  let longest = 0;
+  let run = 0;
+  const todayStr = getTodayDateString();
+
+  for (let i = 0; i < uniqueDates.length; i++) {
+    const d = uniqueDates[i];
+    const prev = i > 0 ? uniqueDates[i - 1] : null;
+    const prevDate = prev ? new Date(prev + 'Z') : null;
+    const currDate = new Date(d + 'Z');
+    const dayDiff = prev
+      ? Math.round((currDate.getTime() - prevDate!.getTime()) / 86400000)
+      : 1;
+    if (dayDiff === 1) {
+      run++;
+    } else {
+      run = 1;
+    }
+    longest = Math.max(longest, run);
+    if (d === todayStr || (i === 0 && d <= todayStr)) {
+      current = run;
+    }
+  }
+  return { current, longest };
+}
+
+export function useHabits(userId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  const {
+    data: habits = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: habitsQueryKey(userId),
+    queryFn: () => fetchHabits(userId),
+    enabled: !!userId,
+  });
+
+  const {
+    data: completions = [],
+    refetch: refetchCompletions,
+  } = useQuery({
+    queryKey: habitCompletionsQueryKey(userId),
+    queryFn: () => fetchHabitCompletions(userId),
+    enabled: !!userId,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (input: {
+      title: string;
+      description?: string | null;
+      frequency_type?: string;
+      frequency_value?: HabitInsert['frequency_value'];
+      color?: string | null;
+      icon?: string | null;
+      start_date?: string | null;
+    }) => {
+      if (!userId) throw new Error('Not signed in');
+      const row: HabitInsert = {
+        user_id: userId,
+        title: input.title.trim(),
+        description: input.description?.trim() || null,
+        frequency_type: input.frequency_type ?? 'daily',
+        frequency_value: input.frequency_value ?? null,
+        color: input.color ?? '#a78bfa',
+        icon: input.icon ?? 'repeat',
+        start_date: input.start_date ?? null,
+      };
+      const { data, error } = await supabase.from('habits').insert(row).select('id').single();
+      if (error) throw new Error(error.message);
+      return data.id;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: habitsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      habitId,
+      updates,
+    }: {
+      habitId: string;
+      updates: HabitUpdate;
+    }) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase
+        .from('habits')
+        .update(updates)
+        .eq('id', habitId)
+        .eq('user_id', userId);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: habitsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (habitId: string) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase
+        .from('habits')
+        .delete()
+        .eq('id', habitId)
+        .eq('user_id', userId);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: habitsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+    },
+  });
+
+  const toggleCompletionMutation = useMutation({
+    mutationFn: async ({ habitId, date }: { habitId: string; date: string }) => {
+      if (!userId) throw new Error('Not signed in');
+      const { data: existing } = await supabase
+        .from('habit_completions')
+        .select('id')
+        .eq('habit_id', habitId)
+        .eq('user_id', userId)
+        .eq('completed_date', date)
+        .maybeSingle();
+      if (existing) {
+        const { error } = await supabase
+          .from('habit_completions')
+          .delete()
+          .eq('id', existing.id)
+          .eq('user_id', userId);
+        if (error) throw new Error(error.message);
+        return { added: false };
+      }
+      const row: HabitCompletionInsert = {
+        habit_id: habitId,
+        user_id: userId,
+        completed_date: date,
+      };
+      const { error } = await supabase.from('habit_completions').insert(row);
+      if (error) throw new Error(error.message);
+      return { added: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+    },
+  });
+
+  const isTodayCompleted = (habitId: string): boolean => {
+    const today = getTodayDateString();
+    return completions.some(
+      (c) => c.habit_id === habitId && c.completed_date === today
+    );
+  };
+
+  const createHabit = async (input: {
+    title: string;
+    description?: string | null;
+    frequency_type?: string;
+    frequency_value?: HabitInsert['frequency_value'];
+    color?: string | null;
+    icon?: string | null;
+    start_date?: string | null;
+  }): Promise<{ error: string | null; habitId?: string }> => {
+    try {
+      const habitId = await createMutation.mutateAsync(input);
+      return { error: null, habitId };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to create habit',
+      };
+    }
+  };
+
+  const updateHabit = async (
+    habitId: string,
+    updates: HabitUpdate
+  ): Promise<{ error: string | null }> => {
+    try {
+      await updateMutation.mutateAsync({ habitId, updates });
+      return { error: null };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to update habit',
+      };
+    }
+  };
+
+  const archiveHabit = async (habitId: string): Promise<{ error: string | null }> => {
+    return updateHabit(habitId, { is_archived: true });
+  };
+
+  const deleteHabit = async (habitId: string): Promise<{ error: string | null }> => {
+    try {
+      await deleteMutation.mutateAsync(habitId);
+      return { error: null };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to delete habit',
+      };
+    }
+  };
+
+  const toggleCompletion = async (
+    habitId: string,
+    date?: string
+  ): Promise<{ error: string | null }> => {
+    const d = date ?? getTodayDateString();
+    try {
+      await toggleCompletionMutation.mutateAsync({ habitId, date: d });
+      return { error: null };
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Failed to toggle completion',
+      };
+    }
+  };
+
+  const error = queryError ? queryError.message : null;
+
+  return {
+    habits,
+    completions,
+    loading,
+    error,
+    createHabit,
+    updateHabit,
+    archiveHabit,
+    deleteHabit,
+    toggleCompletion,
+    isTodayCompleted,
+    getStreakForHabit,
+    refetch,
+    refetchCompletions,
+  };
+}

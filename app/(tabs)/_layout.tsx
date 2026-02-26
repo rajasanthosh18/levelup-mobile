@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useHabits, isDueToday } from '@/hooks/use-habits';
 import { usePendingPenalties } from '@/hooks/use-pending-penalties';
 
 const TAB_BAR_BG = '#1a1a2e';
@@ -15,7 +16,11 @@ export default function TabLayout() {
   const { session } = useAuthContext();
   const userId = session?.user?.id;
   const { pendingPenalties } = usePendingPenalties(userId);
+  const { habits, isTodayCompleted } = useHabits(userId);
   const penaltyCount = pendingPenalties.length;
+  const habitsIncompleteToday = habits.filter(
+    (h) => isDueToday(h) && !isTodayCompleted(h.id)
+  ).length;
 
   return (
     <View style={{ flex: 1 }}>
@@ -36,7 +41,7 @@ export default function TabLayout() {
           options={{
             title: 'Habits',
             tabBarIcon: ({ color }) => <MaterialIcons name="repeat" size={24} color={color} />,
-            tabBarBadge: 1,
+            tabBarBadge: habitsIncompleteToday > 0 ? habitsIncompleteToday : undefined,
           }}
         />
         <Tabs.Screen
