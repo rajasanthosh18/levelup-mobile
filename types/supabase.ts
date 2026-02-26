@@ -5,6 +5,8 @@
 
 export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
+export type TaskPenaltyType = 'push_ups' | 'squats' | 'plank_sec' | 'burpees' | 'custom';
+
 export type Json =
   | string
   | number
@@ -22,6 +24,9 @@ export interface Database {
           email: string | null;
           full_name: string | null;
           avatar_url: string | null;
+          last_active_date: string | null;
+          current_streak: number;
+          longest_streak: number;
           created_at: string;
           updated_at: string;
         };
@@ -30,6 +35,9 @@ export interface Database {
           email?: string | null;
           full_name?: string | null;
           avatar_url?: string | null;
+          last_active_date?: string | null;
+          current_streak?: number;
+          longest_streak?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -38,6 +46,9 @@ export interface Database {
           email?: string | null;
           full_name?: string | null;
           avatar_url?: string | null;
+          last_active_date?: string | null;
+          current_streak?: number;
+          longest_streak?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -51,6 +62,9 @@ export interface Database {
           due_date: string | null;
           completed: boolean;
           priority: string;
+          penalty_type: string | null;
+          penalty_id: string | null;
+          penalty_completed_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -62,6 +76,9 @@ export interface Database {
           due_date?: string | null;
           completed?: boolean;
           priority?: string;
+          penalty_type?: string | null;
+          penalty_id?: string | null;
+          penalty_completed_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -73,8 +90,31 @@ export interface Database {
           due_date?: string | null;
           completed?: boolean;
           priority?: string | null;
+          penalty_type?: string | null;
+          penalty_id?: string | null;
+          penalty_completed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+      };
+      user_penalties: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          created_at?: string;
         };
       };
     };

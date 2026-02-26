@@ -6,29 +6,38 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
+import { AppHeader } from '@/components/app-header';
 import { AuthDeepLinkHandler } from '@/components/auth-deep-link-handler';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { SplashScreenController } from '@/components/splash-screen-controller';
+import { StreakRecorder } from '@/components/streak-recorder';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { queryClient } from '@/lib/query-client';
 import AuthProvider from '@/providers/auth-provider';
+import { View } from 'react-native';
 
 function RootNavigator() {
   const { isLoggedIn } = useAuthContext();
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="task" />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen name="login" />
-      </Stack.Protected>
-      <Stack.Screen name="+not-found" />
-    </Stack>
+    <>
+      {isLoggedIn && <StreakRecorder />}
+      <View style={{ flex: 1 }}>
+        {isLoggedIn && <AppHeader />}
+        <Stack screenOptions={{ headerShown: false }} style={{ flex: 1 }}>
+          <Stack.Protected guard={isLoggedIn}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="task" />
+            <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!isLoggedIn}>
+            <Stack.Screen name="login" />
+          </Stack.Protected>
+          <Stack.Screen name="+not-found" />
+        </Stack>
+      </View>
+    </>
   );
 }
 

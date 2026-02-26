@@ -6,6 +6,8 @@ type TaskRow = Database['public']['Tables']['tasks']['Row'];
 type TaskInsert = Database['public']['Tables']['tasks']['Insert'];
 
 const tasksQueryKey = (userId: string | undefined) => ['tasks', userId] as const;
+export const pendingPenaltiesQueryKey = (userId: string | undefined) =>
+  ['pendingPenalties', userId] as const;
 
 async function fetchTasks(userId: string | undefined): Promise<TaskRow[]> {
   if (!userId) return [];
@@ -38,6 +40,8 @@ export function useTasks(userId: string | undefined) {
       description?: string | null;
       due_date?: string | null;
       priority?: string | null;
+      penalty_type?: string | null;
+      penalty_id?: string | null;
     }) => {
       if (!userId) throw new Error('Not signed in');
       const row: TaskInsert = {
@@ -46,12 +50,16 @@ export function useTasks(userId: string | undefined) {
         description: input.description?.trim() || null,
         due_date: input.due_date ?? null,
         priority: input.priority ?? 'none',
+        penalty_type: input.penalty_type ?? null,
+        penalty_id: input.penalty_id ?? null,
       };
-      const { error } = await supabase.from('tasks').insert(row);
+      const { data, error } = await supabase.from('tasks').insert(row).select('id').single();
       if (error) throw new Error(error.message);
+      return data.id;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: pendingPenaltiesQueryKey(userId) });
     },
   });
 
@@ -61,7 +69,16 @@ export function useTasks(userId: string | undefined) {
       updates,
     }: {
       taskId: string;
-      updates: { completed?: boolean; priority?: string | null };
+      updates: {
+        completed?: boolean;
+        priority?: string | null;
+        title?: string;
+        description?: string | null;
+        due_date?: string | null;
+        penalty_type?: string | null;
+        penalty_id?: string | null;
+        penalty_completed_at?: string | null;
+      };
     }) => {
       if (!userId) throw new Error('Not signed in');
       const { error } = await supabase
@@ -73,6 +90,7 @@ export function useTasks(userId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: pendingPenaltiesQueryKey(userId) });
     },
   });
 
@@ -88,18 +106,30 @@ export function useTasks(userId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: pendingPenaltiesQueryKey(userId) });
     },
   });
+
+  const markPenaltyDone = async (taskId: string): Promise<{ error: string | null }> => {
+    const now = new Date();
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    return updateTask(taskId, {
+      penalty_completed_at: now.toISOString(),
+      due_date: tomorrow.toISOString(),
+    });
+  };
 
   const createTask = async (input: {
     title: string;
     description?: string | null;
     due_date?: string | null;
     priority?: string | null;
-  }) => {
+    penalty_type?: string | null;
+    penalty_id?: string | null;
+  }): Promise<{ error: string | null; taskId?: string }> => {
     try {
-      await createMutation.mutateAsync(input);
-      return { error: null };
+      const taskId = await createMutation.mutateAsync(input);
+      return { error: null, taskId };
     } catch (e) {
       return {
         error: e instanceof Error ? e.message : 'Failed to create task',
@@ -109,7 +139,16 @@ export function useTasks(userId: string | undefined) {
 
   const updateTask = async (
     taskId: string,
-    updates: { completed?: boolean; priority?: string | null }
+    updates: {
+      completed?: boolean;
+      priority?: string | null;
+      title?: string;
+      description?: string | null;
+      due_date?: string | null;
+      penalty_type?: string | null;
+      penalty_id?: string | null;
+      penalty_completed_at?: string | null;
+    }
   ): Promise<{ error: string | null }> => {
     try {
       await updateMutation.mutateAsync({ taskId, updates });
@@ -141,6 +180,7 @@ export function useTasks(userId: string | undefined) {
     createTask,
     updateTask,
     deleteTask,
+    markPenaltyDone,
     refetch,
   };
 }

@@ -3,17 +3,22 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 
-import { AppHeader } from '@/components/app-header';
 import { HapticTab } from '@/components/haptic-tab';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { usePendingPenalties } from '@/hooks/use-pending-penalties';
 
 const TAB_BAR_BG = '#1a1a2e';
 const TAB_ACTIVE = '#a78bfa';
 const TAB_INACTIVE = '#9BA1A6';
 
 export default function TabLayout() {
+  const { session } = useAuthContext();
+  const userId = session?.user?.id;
+  const { pendingPenalties } = usePendingPenalties(userId);
+  const penaltyCount = pendingPenalties.length;
+
   return (
     <View style={{ flex: 1 }}>
-      <AppHeader />
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -48,6 +53,14 @@ export default function TabLayout() {
             title: "To Do's",
             tabBarIcon: ({ color }) => <MaterialIcons name="check-circle" size={24} color={color} />,
             tabBarBadge: 1,
+          }}
+        />
+        <Tabs.Screen
+          name="penalties"
+          options={{
+            title: 'Penalties',
+            tabBarIcon: ({ color }) => <MaterialIcons name="fitness-center" size={24} color={color} />,
+            tabBarBadge: penaltyCount > 0 ? penaltyCount : undefined,
           }}
         />
         <Tabs.Screen

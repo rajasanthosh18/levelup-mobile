@@ -1,7 +1,7 @@
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTasks } from '@/hooks/use-tasks';
-import { ThemedText } from '@/components/themed-text';
 import { CreateTaskForm } from '@/components/create-task-form';
+import { ThemedText } from '@/components/themed-text';
 import { StyleSheet, View } from 'react-native';
 
 const BAR_BG = '#151718';
@@ -19,6 +19,7 @@ export default function AddScreen() {
       <CreateTaskForm
         onCreate={createTask}
         showError={true}
+        userId={userId}
       />
     </View>
   );

@@ -1,5 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useProfile } from '@/hooks/use-profile';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +21,8 @@ function getDisplayName(session: ReturnType<typeof useAuthContext>['session']): 
 export function AppHeader() {
   const insets = useSafeAreaInsets();
   const { session } = useAuthContext();
+  const userId = session?.user?.id;
+  const { currentStreak } = useProfile(userId);
   const displayName = getDisplayName(session);
 
   return (
@@ -32,6 +35,12 @@ export function AppHeader() {
           {displayName}
         </Text>
         <View style={styles.rightIcons}>
+          {currentStreak > 0 && (
+            <View style={styles.streakBadge} accessibilityLabel={`${currentStreak} day streak`}>
+              <MaterialIcons name="whatshot" size={18} color="#f59e0b" />
+              <Text style={styles.streakText}>{currentStreak}</Text>
+            </View>
+          )}
           <Pressable style={styles.iconButton} hitSlop={12}>
             <MaterialIcons name="search" size={24} color={ICON_COLOR} />
           </Pressable>
@@ -72,5 +81,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  streakText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#f59e0b',
   },
 });

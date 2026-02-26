@@ -1,5 +1,7 @@
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { usePendingPenalties } from '@/hooks/use-pending-penalties';
 import { useTasks } from '@/hooks/use-tasks';
+import { useUserPenalties } from '@/hooks/use-user-penalties';
 import { CreateTaskForm } from '@/components/create-task-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -31,6 +33,15 @@ function formatTaskDate(iso: string): string {
   }
 }
 
+function getTaskPenaltyLabel(
+  task: TaskRow,
+  userPenalties: { id: string; name: string }[]
+): string | null {
+  if (!task.penalty_id) return null;
+  const up = userPenalties.find((p) => p.id === task.penalty_id);
+  return up?.name ?? null;
+}
+
 export type InboxStyleTaskPageProps = {
   title: string;
   fabColor?: string;
@@ -44,6 +55,8 @@ export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: Inbo
   const { session } = useAuthContext();
   const userId = session?.user?.id;
   const { tasks, loading, error, createTask, updateTask } = useTasks(userId);
+  const { pendingPenalties } = usePendingPenalties(userId);
+  const { userPenalties } = useUserPenalties(userId);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(true);
 
@@ -96,27 +109,48 @@ export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: Inbo
           {title}
         </ThemedText>
 
+        {pendingPenalties.length > 0 ? (
+          <Pressable
+            style={styles.penaltyBanner}
+            onPress={() => router.push('/(tabs)/penalties' as const)}>
+            <MaterialIcons name="fitness-center" size={22} color="#a78bfa" />
+            <ThemedText style={styles.penaltyBannerText}>
+              {pendingPenalties.length} penalty{pendingPenalties.length !== 1 ? 'ies' : ''} to perform
+            </ThemedText>
+            <MaterialIcons name="chevron-right" size={24} color="#9BA1A6" />
+          </Pressable>
+        ) : null}
+
         <View style={styles.card}>
           {incomplete.length === 0 ? (
             <ThemedText style={styles.emptyCard}>No tasks</ThemedText>
           ) : (
-            incomplete.map((item) => (
-              <View key={item.id} style={styles.taskRow}>
-                <Pressable
-                  style={styles.checkbox}
-                  onPress={() => handleToggleComplete(item)}>
-                  <MaterialIcons name="check-box-outline-blank" size={24} color="#9BA1A6" />
-                </Pressable>
-                <Pressable
-                  style={styles.taskContent}
-                  onPress={() => openTaskDetail(item.id)}>
-                  <ThemedText style={styles.taskTitle}>{item.title}</ThemedText>
-                </Pressable>
-                {item.description ? (
-                  <MaterialIcons name="description" size={20} color="#9BA1A6" />
-                ) : null}
-              </View>
-            ))
+            incomplete.map((item) => {
+              const penaltyLabel =
+                item.due_date && getTaskPenaltyLabel(item, userPenalties);
+              return (
+                <View key={item.id} style={styles.taskRow}>
+                  <Pressable
+                    style={styles.checkbox}
+                    onPress={() => handleToggleComplete(item)}>
+                    <MaterialIcons name="check-box-outline-blank" size={24} color="#9BA1A6" />
+                  </Pressable>
+                  <Pressable
+                    style={styles.taskContent}
+                    onPress={() => openTaskDetail(item.id)}>
+                    <ThemedText style={styles.taskTitle}>{item.title}</ThemedText>
+                    {penaltyLabel ? (
+                      <ThemedText style={styles.taskPenalty}>
+                        If I miss: {penaltyLabel}
+                      </ThemedText>
+                    ) : null}
+                  </Pressable>
+                  {item.description ? (
+                    <MaterialIcons name="description" size={20} color="#9BA1A6" />
+                  ) : null}
+                </View>
+              );
+            })
           )}
         </View>
 
@@ -203,6 +237,7 @@ export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: Inbo
                 showError={true}
                 autoFocus
                 compact
+                userId={userId}
                 keyboardManagedByParent
               />
             </Pressable>
@@ -255,6 +290,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#ECEDEE',
+  },
+  taskPenalty: {
+    fontSize: 13,
+    color: '#a78bfa',
+    marginTop: 4,
   },
   taskTitleCompleted: {
     textDecorationLine: 'line-through',
@@ -346,5 +386,23 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginVertical: 24,
+  },
+  penaltyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#1f2937',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(167, 139, 250, 0.3)',
+  },
+  penaltyBannerText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#ECEDEE',
   },
 });
