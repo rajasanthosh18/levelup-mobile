@@ -1,5 +1,9 @@
 import { DatePickerModal } from '@/components/date-picker-modal';
+import { LabelPicker } from '@/components/label-picker';
+import { ListPicker } from '@/components/list-picker';
 import { ThemedText } from '@/components/themed-text';
+import { useLabels } from '@/hooks/use-labels';
+import { useLists } from '@/hooks/use-lists';
 import { useCreateUserPenalty, useUserPenalties } from '@/hooks/use-user-penalties';
 import type { TaskPriority } from '@/types/supabase';
 import {
@@ -60,6 +64,8 @@ export type CreateTaskFormProps = {
     priority?: string | null;
     penalty_type?: string | null;
     penalty_id?: string | null;
+    list_id?: string | null;
+    label_ids?: string[];
   }) => Promise<{ error: string | null; taskId?: string }>;
   onSuccess?: (taskId?: string) => void;
   /** When true, show error text in the form (e.g. in modal). */
@@ -93,12 +99,18 @@ export function CreateTaskForm({
   const [isPenaltyDropdownOpen, setIsPenaltyDropdownOpen] = useState(false);
   const [isAddingCustom, setIsAddingCustom] = useState(false);
   const [customPenaltyName, setCustomPenaltyName] = useState('');
+  const [listId, setListId] = useState<string | null>(null);
+  const [labelIds, setLabelIds] = useState<string[]>([]);
+  const [isListPickerOpen, setIsListPickerOpen] = useState(false);
+  const [isLabelPickerOpen, setIsLabelPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
   const { userPenalties } = useUserPenalties(userId);
   const { createUserPenalty, isCreating: isCreatingPenalty } = useCreateUserPenalty(userId);
+  const { lists, createList } = useLists(userId);
+  const { labels, createLabel } = useLabels(userId);
 
   useEffect(() => {
     if (autoFocus && inputRef.current) {
@@ -119,6 +131,8 @@ export function CreateTaskForm({
       priority: priority === 'none' ? null : priority,
       penalty_type: penaltyId ? 'custom' : null,
       penalty_id: penaltyId ?? null,
+      list_id: listId ?? null,
+      label_ids: labelIds.length > 0 ? labelIds : undefined,
     });
     setSubmitting(false);
     if (result.error) {
@@ -129,6 +143,8 @@ export function CreateTaskForm({
       setDueDate(null);
       setPriority('none');
       setPenaltyId(null);
+      setListId(null);
+      setLabelIds([]);
       onSuccess?.(result.taskId);
     }
   };
@@ -322,6 +338,32 @@ export function CreateTaskForm({
         </View>
       ) : null}
 
+      <ListPicker
+        open={isListPickerOpen}
+        onClose={() => setIsListPickerOpen(false)}
+        lists={lists}
+        selectedListId={listId}
+        onSelect={(id) => setListId(id)}
+        userId={userId}
+        onCreateList={async (input) => {
+          const res = await createList(input);
+          return res;
+        }}
+      />
+
+      <LabelPicker
+        open={isLabelPickerOpen}
+        onClose={() => setIsLabelPickerOpen(false)}
+        labels={labels}
+        selectedLabelIds={labelIds}
+        onSelect={setLabelIds}
+        userId={userId}
+        onCreateLabel={async (input) => {
+          const res = await createLabel(input);
+          return res;
+        }}
+      />
+
       <View
         className={twMerge(
           'flex-row items-center gap-1 mb-2.5',
@@ -340,11 +382,37 @@ export function CreateTaskForm({
           onPress={() => setPriority(PRIORITY_ORDER[(PRIORITY_ORDER.indexOf(priority) + 1) % 4])}>
           <MaterialIcons name="flag" size={20} color={getPriorityFlagColor(priority)} />
         </Pressable>
-        <Pressable className="flex-row items-center py-2 px-2.5 gap-1">
-          <MaterialIcons name="label" size={20} color="#9BA1A6" />
+        <Pressable
+          className="flex-row items-center py-2 px-2.5 gap-1"
+          onPress={() => {
+            setIsListPickerOpen((v) => !v);
+            if (isLabelPickerOpen) setIsLabelPickerOpen(false);
+          }}>
+          <MaterialIcons
+            name="format-list-bulleted"
+            size={20}
+            color={listId !== null ? lists.find((l) => l.id === listId)?.color ?? '#9BA1A6' : '#9BA1A6'}
+          />
+          <ThemedText style={{ fontSize: 14, color: '#9BA1A6' }} numberOfLines={1}>
+            {listId === null
+              ? 'Inbox'
+              : lists.find((l) => l.id === listId)?.name ?? 'List'}
+          </ThemedText>
         </Pressable>
-        <Pressable className="flex-row items-center py-2 px-2.5 gap-1">
-          <MaterialIcons name="input" size={20} color="#9BA1A6" />
+        <Pressable
+          className="flex-row items-center py-2 px-2.5 gap-1"
+          onPress={() => {
+            setIsLabelPickerOpen((v) => !v);
+            if (isListPickerOpen) setIsListPickerOpen(false);
+          }}>
+          <MaterialIcons
+            name="label"
+            size={20}
+            color={labelIds.length > 0 ? CHECKMARK_BLUE : '#9BA1A6'}
+          />
+          {labelIds.length > 0 ? (
+            <ThemedText style={{ fontSize: 14, color: CHECKMARK_BLUE }}>{labelIds.length}</ThemedText>
+          ) : null}
         </Pressable>
         <Pressable
           className="flex-row items-center py-2 px-2.5 gap-1"

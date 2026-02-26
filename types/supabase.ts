@@ -65,6 +65,7 @@ export interface Database {
           penalty_type: string | null;
           penalty_id: string | null;
           penalty_completed_at: string | null;
+          list_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -79,6 +80,7 @@ export interface Database {
           penalty_type?: string | null;
           penalty_id?: string | null;
           penalty_completed_at?: string | null;
+          list_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -93,8 +95,75 @@ export interface Database {
           penalty_type?: string | null;
           penalty_id?: string | null;
           penalty_completed_at?: string | null;
+          list_id?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+      };
+      lists: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          color: string;
+          icon: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          color?: string;
+          icon?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          color?: string;
+          icon?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+      };
+      labels: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          color: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          color?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          color?: string;
+          created_at?: string;
+        };
+      };
+      task_labels: {
+        Row: {
+          task_id: string;
+          label_id: string;
+        };
+        Insert: {
+          task_id: string;
+          label_id: string;
+        };
+        Update: {
+          task_id?: string;
+          label_id?: string;
         };
       };
       user_penalties: {
@@ -123,3 +192,8 @@ export interface Database {
     Enums: Record<string, unknown>;
   };
 }
+
+/** Task row with optional labels from join (e.g. select with task_labels + labels) */
+export type TaskWithLabels = Database['public']['Tables']['tasks']['Row'] & {
+  labels?: Database['public']['Tables']['labels']['Row'][];
+};

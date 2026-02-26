@@ -1,9 +1,14 @@
-import { useAuthContext } from '@/hooks/use-auth-context';
-import { useTasks } from '@/hooks/use-tasks';
-import { useUserPenalties } from '@/hooks/use-user-penalties';
+import { LabelChip } from '@/components/label-chip';
+import { LabelPicker } from '@/components/label-picker';
+import { ListPicker } from '@/components/list-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DatePickerModal } from '@/components/date-picker-modal';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useLabels, useTaskLabels } from '@/hooks/use-labels';
+import { useLists } from '@/hooks/use-lists';
+import { useTasks } from '@/hooks/use-tasks';
+import { useUserPenalties } from '@/hooks/use-user-penalties';
 import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
@@ -79,6 +84,9 @@ export default function TaskDetailScreen() {
   const userId = session?.user?.id;
   const { tasks, loading, updateTask, deleteTask, markPenaltyDone } = useTasks(userId);
   const { userPenalties } = useUserPenalties(userId);
+  const { lists, createList } = useLists(userId);
+  const { labels, createLabel } = useLabels(userId);
+  const { labelIds, setLabels } = useTaskLabels(id, userId);
 
   const task = id ? tasks.find((t) => t.id === id) ?? null : null;
   const priority = (task?.priority ?? 'none') as TaskPriority;
@@ -92,6 +100,8 @@ export default function TaskDetailScreen() {
   const [editableTitle, setEditableTitle] = useState('');
   const [editableDescription, setEditableDescription] = useState('');
   const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [isListPickerOpen, setIsListPickerOpen] = useState(false);
+  const [isLabelPickerOpen, setIsLabelPickerOpen] = useState(false);
   const [markingPenaltyTaskId, setMarkingPenaltyTaskId] = useState<string | null>(null);
   const [penaltyError, setPenaltyError] = useState<string | null>(null);
 
@@ -378,6 +388,100 @@ export default function TaskDetailScreen() {
             padding: 0,
           }}
           editable={true}
+        />
+
+        {/* List row */}
+        <Pressable
+          onPress={() => {
+            setIsListPickerOpen((v) => !v);
+            if (isLabelPickerOpen) setIsLabelPickerOpen(false);
+          }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            marginTop: 24,
+            paddingVertical: 12,
+            paddingHorizontal: 0,
+            gap: 12,
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`List: ${task.list_id == null ? 'Inbox' : lists.find((l) => l.id === task.list_id)?.name ?? 'List'}`}>
+          <MaterialIcons name="format-list-bulleted" size={24} color={TEXT_MUTED} />
+          <ThemedText style={{ fontSize: 16, color: TEXT_PRIMARY, flex: 1 }}>
+            {task.list_id == null
+              ? 'Inbox'
+              : lists.find((l) => l.id === task.list_id)?.name ?? 'List'}
+          </ThemedText>
+          <MaterialIcons name="chevron-right" size={24} color={TEXT_MUTED} />
+        </Pressable>
+        <ListPicker
+          open={isListPickerOpen}
+          onClose={() => setIsListPickerOpen(false)}
+          lists={lists}
+          selectedListId={task.list_id}
+          onSelect={(listId) => {
+            if (task && userId) updateTask(task.id, { list_id: listId });
+            setIsListPickerOpen(false);
+          }}
+          userId={userId}
+          onCreateList={async (input) => {
+            const res = await createList(input);
+            if (res.id) {
+              if (task && userId) updateTask(task.id, { list_id: res.id });
+              setIsListPickerOpen(false);
+            }
+            return res;
+          }}
+        />
+
+        {/* Labels row */}
+        <Pressable
+          onPress={() => {
+            setIsLabelPickerOpen((v) => !v);
+            if (isListPickerOpen) setIsListPickerOpen(false);
+          }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            marginTop: 8,
+            paddingVertical: 12,
+            paddingHorizontal: 0,
+            gap: 12,
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Labels: ${labelIds.length} selected`}>
+          <MaterialIcons name="label-outline" size={24} color={TEXT_MUTED} />
+          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {labelIds.length === 0 ? (
+              <ThemedText style={{ fontSize: 16, color: TEXT_MUTED }}>No labels</ThemedText>
+            ) : (
+              labelIds.map((labelId) => {
+                const label = labels.find((l) => l.id === labelId);
+                return label ? (
+                  <LabelChip key={label.id} name={label.name} color={label.color} size="md" />
+                ) : null;
+              })
+            )}
+          </View>
+          <MaterialIcons name="chevron-right" size={24} color={TEXT_MUTED} />
+        </Pressable>
+        <LabelPicker
+          open={isLabelPickerOpen}
+          onClose={() => setIsLabelPickerOpen(false)}
+          labels={labels}
+          selectedLabelIds={labelIds}
+          onSelect={(newIds) => {
+            setLabels(newIds);
+          }}
+          userId={userId}
+          onCreateLabel={async (input) => {
+            const res = await createLabel(input);
+            if (res.id) {
+              setLabels([...labelIds, res.id]);
+              setIsLabelPickerOpen(false);
+            }
+            return res;
+          }}
         />
 
         {/* Penalty card: show when task has penalty_id or penalty_type */}

@@ -45,16 +45,25 @@ function getTaskPenaltyLabel(
 export type InboxStyleTaskPageProps = {
   title: string;
   fabColor?: string;
+  /** When set, only tasks in this list are shown. Use null for Inbox. */
+  listId?: string | null;
 };
 
 const DEFAULT_FAB_COLOR = '#a78bfa';
 
-export function InboxStyleTaskPage({ title, fabColor = DEFAULT_FAB_COLOR }: InboxStyleTaskPageProps) {
+export function InboxStyleTaskPage({
+  title,
+  fabColor = DEFAULT_FAB_COLOR,
+  listId,
+}: InboxStyleTaskPageProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
-  const { tasks, loading, error, createTask, updateTask } = useTasks(userId);
+  const { tasks, loading, error, createTask, updateTask } = useTasks(
+    userId,
+    listId === undefined ? undefined : listId === 'inbox' ? null : listId
+  );
   const { pendingPenalties } = usePendingPenalties(userId);
   const { userPenalties } = useUserPenalties(userId);
   const [createModalVisible, setCreateModalVisible] = useState(false);

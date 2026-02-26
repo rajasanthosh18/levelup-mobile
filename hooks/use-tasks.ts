@@ -5,22 +5,32 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
 type TaskInsert = Database['public']['Tables']['tasks']['Insert'];
 
-const tasksQueryKey = (userId: string | undefined) => ['tasks', userId] as const;
+const tasksQueryKey = (userId: string | undefined, listId?: string | null) =>
+  ['tasks', userId, listId ?? 'all'] as const;
 export const pendingPenaltiesQueryKey = (userId: string | undefined) =>
   ['pendingPenalties', userId] as const;
 
-async function fetchTasks(userId: string | undefined): Promise<TaskRow[]> {
+async function fetchTasks(
+  userId: string | undefined,
+  listId?: string | null
+): Promise<TaskRow[]> {
   if (!userId) return [];
-  const { data, error } = await supabase
+  let q = supabase
     .from('tasks')
     .select('*')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
+  if (listId === null) {
+    q = q.is('list_id', null);
+  } else if (listId !== undefined && typeof listId === 'string') {
+    q = q.eq('list_id', listId);
+  }
+  const { data, error } = await q;
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
-export function useTasks(userId: string | undefined) {
+export function useTasks(userId: string | undefined, listId?: string | null) {
   const queryClient = useQueryClient();
 
   const {
@@ -29,8 +39,8 @@ export function useTasks(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: tasksQueryKey(userId),
-    queryFn: () => fetchTasks(userId),
+    queryKey: tasksQueryKey(userId, listId),
+    queryFn: () => fetchTasks(userId, listId),
     enabled: !!userId,
   });
 
@@ -42,6 +52,8 @@ export function useTasks(userId: string | undefined) {
       priority?: string | null;
       penalty_type?: string | null;
       penalty_id?: string | null;
+      list_id?: string | null;
+      label_ids?: string[];
     }) => {
       if (!userId) throw new Error('Not signed in');
       const row: TaskInsert = {
@@ -52,13 +64,22 @@ export function useTasks(userId: string | undefined) {
         priority: input.priority ?? 'none',
         penalty_type: input.penalty_type ?? null,
         penalty_id: input.penalty_id ?? null,
+        list_id: input.list_id ?? null,
       };
       const { data, error } = await supabase.from('tasks').insert(row).select('id').single();
       if (error) throw new Error(error.message);
-      return data.id;
+      const taskId = data.id;
+      const labelIds = input.label_ids?.filter(Boolean) ?? [];
+      if (labelIds.length > 0) {
+        const { error: labelError } = await supabase
+          .from('task_labels')
+          .insert(labelIds.map((label_id) => ({ task_id: taskId, label_id })));
+        if (labelError) throw new Error(labelError.message);
+      }
+      return taskId;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
       queryClient.invalidateQueries({ queryKey: pendingPenaltiesQueryKey(userId) });
     },
   });
@@ -78,6 +99,7 @@ export function useTasks(userId: string | undefined) {
         penalty_type?: string | null;
         penalty_id?: string | null;
         penalty_completed_at?: string | null;
+        list_id?: string | null;
       };
     }) => {
       if (!userId) throw new Error('Not signed in');
@@ -89,7 +111,7 @@ export function useTasks(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
       queryClient.invalidateQueries({ queryKey: pendingPenaltiesQueryKey(userId) });
     },
   });
@@ -105,7 +127,7 @@ export function useTasks(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tasksQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
       queryClient.invalidateQueries({ queryKey: pendingPenaltiesQueryKey(userId) });
     },
   });
@@ -126,6 +148,8 @@ export function useTasks(userId: string | undefined) {
     priority?: string | null;
     penalty_type?: string | null;
     penalty_id?: string | null;
+    list_id?: string | null;
+    label_ids?: string[];
   }): Promise<{ error: string | null; taskId?: string }> => {
     try {
       const taskId = await createMutation.mutateAsync(input);
@@ -148,6 +172,7 @@ export function useTasks(userId: string | undefined) {
       penalty_type?: string | null;
       penalty_id?: string | null;
       penalty_completed_at?: string | null;
+      list_id?: string | null;
     }
   ): Promise<{ error: string | null }> => {
     try {

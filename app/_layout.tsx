@@ -29,6 +29,7 @@ function RootNavigator() {
           <Stack.Protected guard={isLoggedIn}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="task" />
+            <Stack.Screen name="list" />
             <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
           </Stack.Protected>
           <Stack.Protected guard={!isLoggedIn}>
