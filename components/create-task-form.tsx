@@ -374,7 +374,7 @@ export function CreateTaskForm({
           onPress={() => setShowPicker(true)}>
           <MaterialIcons name="event" size={20} color="#f97316" />
           <ThemedText style={{ fontSize: 14, color: '#f97316' }}>
-            {dueDate ? formatDueDateLabel(dueDate) : 'Today'}
+          {dueDate ? formatDueDateLabel(dueDate) : 'No due date'}
           </ThemedText>
         </Pressable>
         <Pressable

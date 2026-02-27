@@ -1,14 +1,11 @@
 import { supabase } from '@/lib/supabase';
+import { labelKeys, taskKeys } from '@/lib/query-keys';
 import type { Database } from '@/types/supabase';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 type LabelRow = Database['public']['Tables']['labels']['Row'];
 type LabelInsert = Database['public']['Tables']['labels']['Insert'];
 type LabelUpdate = Database['public']['Tables']['labels']['Update'];
-
-export const labelsQueryKey = (userId: string | undefined) => ['labels', userId] as const;
-export const taskLabelsQueryKey = (taskId: string | undefined) =>
-  ['taskLabels', taskId] as const;
 
 async function fetchLabels(userId: string | undefined): Promise<LabelRow[]> {
   if (!userId) return [];
@@ -43,7 +40,7 @@ export function useLabels(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: labelsQueryKey(userId),
+    queryKey: labelKeys.all(userId),
     queryFn: () => fetchLabels(userId),
     enabled: !!userId,
   });
@@ -61,7 +58,7 @@ export function useLabels(userId: string | undefined) {
       return data.id;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: labelsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: labelKeys.all(userId) });
     },
   });
 
@@ -82,7 +79,7 @@ export function useLabels(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: labelsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: labelKeys.all(userId) });
     },
   });
 
@@ -97,7 +94,7 @@ export function useLabels(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: labelsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: labelKeys.all(userId) });
     },
   });
 
@@ -162,7 +159,7 @@ export function useTaskLabels(taskId: string | undefined, userId: string | undef
     isLoading: loading,
     refetch,
   } = useQuery({
-    queryKey: taskLabelsQueryKey(taskId),
+    queryKey: labelKeys.byTask(taskId),
     queryFn: () => fetchTaskLabelIds(taskId, userId),
     enabled: !!taskId && !!userId,
   });
@@ -174,8 +171,8 @@ export function useTaskLabels(taskId: string | undefined, userId: string | undef
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: taskLabelsQueryKey(taskId) });
-      queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
+      queryClient.invalidateQueries({ queryKey: labelKeys.byTask(taskId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.all(userId) });
     },
   });
 
@@ -190,8 +187,8 @@ export function useTaskLabels(taskId: string | undefined, userId: string | undef
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: taskLabelsQueryKey(taskId) });
-      queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
+      queryClient.invalidateQueries({ queryKey: labelKeys.byTask(taskId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.all(userId) });
     },
   });
 
@@ -210,8 +207,8 @@ export function useTaskLabels(taskId: string | undefined, userId: string | undef
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: taskLabelsQueryKey(taskId) });
-      queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
+      queryClient.invalidateQueries({ queryKey: labelKeys.byTask(taskId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.all(userId) });
     },
   });
 

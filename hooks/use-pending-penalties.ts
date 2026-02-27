@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
+import { pendingPenaltyKeys } from '@/lib/query-keys';
 import type { Database } from '@/types/supabase';
 import { useQuery } from '@tanstack/react-query';
-import { pendingPenaltiesQueryKey } from './use-tasks';
 
 type TaskRow = Database['public']['Tables']['tasks']['Row'];
 
@@ -12,7 +12,9 @@ async function fetchPendingPenalties(
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from('tasks')
-    .select('*')
+    .select(
+      'id, user_id, title, due_date, completed, penalty_type, penalty_id, penalty_completed_at, created_at'
+    )
     .eq('user_id', userId)
     .lt('due_date', now)
     .eq('completed', false)
@@ -30,7 +32,7 @@ export function usePendingPenalties(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: pendingPenaltiesQueryKey(userId),
+    queryKey: pendingPenaltyKeys.all(userId),
     queryFn: () => fetchPendingPenalties(userId),
     enabled: !!userId,
   });

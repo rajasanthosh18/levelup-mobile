@@ -1,4 +1,7 @@
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { CreateTaskForm } from '@/components/create-task-form';
+import { FabButton } from '@/components/fab-button';
+import { ScreenLayout } from '@/components/screen-layout';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAuthContext } from '@/hooks/use-auth-context';
@@ -69,26 +72,12 @@ export default function TodosScreen() {
 
   const loading = listsLoading || tasksLoading;
 
-  if (loading) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          To Do&apos;s
-        </ThemedText>
-        <ActivityIndicator style={styles.loader} color={INBOX_COLOR} />
-      </ThemedView>
-    );
-  }
-
   return (
-    <ThemedView style={styles.container}>
+    <ScreenLayout title="To Do's">
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
         showsVerticalScrollIndicator={false}>
-        <ThemedText type="subtitle" style={styles.title}>
-          To Do&apos;s
-        </ThemedText>
 
         <Pressable
           style={styles.card}
@@ -131,51 +120,34 @@ export default function TodosScreen() {
         </Pressable>
       </ScrollView>
 
-      <Pressable
-        style={[styles.fab, { bottom: insets.bottom + 72, backgroundColor: INBOX_COLOR }]}
+      <FabButton
+        bottomInset={insets.bottom}
+        color={INBOX_COLOR}
+        iconName="add"
+        accessibilityLabel="Add task"
         onPress={() => setCreateTaskModalVisible(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Add task">
-        <MaterialIcons name="add" size={32} color="#fff" />
-      </Pressable>
+      />
 
-      <Modal
+      <BottomSheetModal
         visible={createTaskModalVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setCreateTaskModalVisible(false)}>
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setCreateTaskModalVisible(false)}
-        />
-        <View style={styles.modalFullHeight}>
-          <KeyboardAvoidingView
-            style={styles.modalKeyboardWrap}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={insets.top}>
-            <Pressable
-              style={[styles.modalContent, { paddingBottom: insets.bottom }]}
-              onPress={(e) => e.stopPropagation()}>
-              <View style={styles.modalHeaderMinimal}>
-                <Pressable
-                  hitSlop={12}
-                  onPress={() => setCreateTaskModalVisible(false)}>
-                  <MaterialIcons name="close" size={24} color="#ECEDEE" />
-                </Pressable>
-              </View>
-              <CreateTaskForm
-                onCreate={createTask}
-                onSuccess={() => setCreateTaskModalVisible(false)}
-                showError
-                autoFocus
-                compact
-                userId={userId}
-                keyboardManagedByParent
-              />
-            </Pressable>
-          </KeyboardAvoidingView>
+        onClose={() => setCreateTaskModalVisible(false)}>
+        <View style={styles.modalHeaderMinimal}>
+          <Pressable
+            hitSlop={12}
+            onPress={() => setCreateTaskModalVisible(false)}>
+            <MaterialIcons name="close" size={24} color="#ECEDEE" />
+          </Pressable>
         </View>
-      </Modal>
+        <CreateTaskForm
+          onCreate={createTask}
+          onSuccess={() => setCreateTaskModalVisible(false)}
+          showError
+          autoFocus
+          compact
+          userId={userId}
+          keyboardManagedByParent
+        />
+      </BottomSheetModal>
 
       <Modal
         visible={newListModalVisible}
@@ -224,7 +196,7 @@ export default function TodosScreen() {
           </Pressable>
         </View>
       </Modal>
-    </ThemedView>
+    </ScreenLayout>
   );
 }
 

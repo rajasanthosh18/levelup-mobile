@@ -1,12 +1,11 @@
 import { supabase } from '@/lib/supabase';
+import { listKeys } from '@/lib/query-keys';
 import type { Database } from '@/types/supabase';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 type ListRow = Database['public']['Tables']['lists']['Row'];
 type ListInsert = Database['public']['Tables']['lists']['Insert'];
 type ListUpdate = Database['public']['Tables']['lists']['Update'];
-
-export const listsQueryKey = (userId: string | undefined) => ['lists', userId] as const;
 
 async function fetchLists(userId: string | undefined): Promise<ListRow[]> {
   if (!userId) return [];
@@ -29,7 +28,7 @@ export function useLists(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: listsQueryKey(userId),
+    queryKey: listKeys.all(userId),
     queryFn: () => fetchLists(userId),
     enabled: !!userId,
   });
@@ -50,7 +49,7 @@ export function useLists(userId: string | undefined) {
       return data.id;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: listsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: listKeys.all(userId) });
     },
   });
 
@@ -71,7 +70,7 @@ export function useLists(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: listsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: listKeys.all(userId) });
     },
   });
 
@@ -86,7 +85,7 @@ export function useLists(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: listsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: listKeys.all(userId) });
     },
   });
 

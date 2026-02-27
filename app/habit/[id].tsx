@@ -1,8 +1,7 @@
 import { CreateHabitForm } from "@/components/create-habit-form";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useAuthContext } from "@/hooks/use-auth-context";
-import { useHabits } from "@/hooks/use-habits";
+import { useHabitDetail } from "@/hooks/use-habit-detail";
 import { rescheduleReminder, cancelReminder } from "@/lib/notifications";
 import type { HabitFrequencyType, Json } from "@/types/supabase";
 
@@ -67,30 +66,12 @@ export default function HabitDetailScreen() {
   const id = normalizeParam(params.id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { session } = useAuthContext();
-  const userId = session?.user?.id;
-  const {
-    habits,
-    completions,
-    loading,
-    updateHabit,
-    deleteHabit,
-    getStreakForHabit,
-  } = useHabits(userId);
+  const { habit, completions, loading, updateHabit, deleteHabit, currentStreak, longestStreak, totalCompletions } =
+    useHabitDetail(id);
 
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [viewDate, setViewDate] = useState(() => new Date());
-
-  const habit = id ? habits.find((h) => h.id === id) : null;
-  const { current: currentStreak, longest: longestStreak } = habit
-    ? getStreakForHabit(habit.id, completions, habit)
-    : { current: 0, longest: 0 };
-  const totalCompletions = useMemo(
-    () =>
-      habit ? completions.filter((c) => c.habit_id === habit.id).length : 0,
-    [habit, completions],
-  );
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -144,7 +125,7 @@ export default function HabitDetailScreen() {
   );
 
   const handleDelete = useCallback(() => {
-    if (!habit || !userId) return;
+    if (!habit) return;
     Alert.alert(
       "Delete habit?",
       "This will remove the habit and all its completion history.",
@@ -161,7 +142,7 @@ export default function HabitDetailScreen() {
         },
       ],
     );
-  }, [habit, userId, deleteHabit, router]);
+  }, [habit, deleteHabit, router]);
 
   const prevMonth = () => {
     setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1));

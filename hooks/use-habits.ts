@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { habitCompletionKeys, habitKeys } from '@/lib/query-keys';
 import type { Database } from '@/types/supabase';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -8,17 +9,11 @@ type HabitUpdate = Database['public']['Tables']['habits']['Update'];
 type HabitCompletionRow = Database['public']['Tables']['habit_completions']['Row'];
 type HabitCompletionInsert = Database['public']['Tables']['habit_completions']['Insert'];
 
-const habitsQueryKey = (userId: string | undefined) => ['habits', userId] as const;
-const habitCompletionsQueryKey = (userId: string | undefined) =>
-  ['habitCompletions', userId] as const;
-
-export { habitsQueryKey, habitCompletionsQueryKey };
-
 async function fetchHabits(userId: string | undefined): Promise<HabitRow[]> {
   if (!userId) return [];
   const { data, error } = await supabase
     .from('habits')
-    .select('*')
+    .select('id, user_id, title, description, frequency_type, frequency_value, color, icon, is_archived, start_date, created_at, updated_at')
     .eq('user_id', userId)
     .eq('is_archived', false)
     .order('created_at', { ascending: false });
@@ -35,7 +30,7 @@ async function fetchHabitCompletions(
   const sinceStr = since.toISOString().slice(0, 10);
   const { data, error } = await supabase
     .from('habit_completions')
-    .select('*')
+    .select('id, habit_id, user_id, completed_date, created_at')
     .eq('user_id', userId)
     .gte('completed_date', sinceStr)
     .order('completed_date', { ascending: false });
@@ -111,7 +106,7 @@ export function useHabits(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: habitsQueryKey(userId),
+    queryKey: habitKeys.all(userId),
     queryFn: () => fetchHabits(userId),
     enabled: !!userId,
   });
@@ -120,7 +115,7 @@ export function useHabits(userId: string | undefined) {
     data: completions = [],
     refetch: refetchCompletions,
   } = useQuery({
-    queryKey: habitCompletionsQueryKey(userId),
+    queryKey: habitCompletionKeys.all(userId),
     queryFn: () => fetchHabitCompletions(userId),
     enabled: !!userId,
   });
@@ -151,8 +146,8 @@ export function useHabits(userId: string | undefined) {
       return data.id;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: habitsQueryKey(userId) });
-      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitKeys.all(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionKeys.all(userId) });
     },
   });
 
@@ -173,8 +168,8 @@ export function useHabits(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: habitsQueryKey(userId) });
-      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitKeys.all(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionKeys.all(userId) });
     },
   });
 
@@ -189,8 +184,8 @@ export function useHabits(userId: string | undefined) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: habitsQueryKey(userId) });
-      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitKeys.all(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionKeys.all(userId) });
     },
   });
 
@@ -223,7 +218,7 @@ export function useHabits(userId: string | undefined) {
       return { added: true };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: habitCompletionsQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: habitCompletionKeys.all(userId) });
     },
   });
 
@@ -299,6 +294,16 @@ export function useHabits(userId: string | undefined) {
 
   const error = queryError ? queryError.message : null;
 
+  const habitSummaries = habits.map((habit) => {
+    const { current } = getStreakForHabit(habit.id, completions, habit);
+    const todayCompleted = isTodayCompleted(habit.id);
+    return {
+      habitId: habit.id,
+      currentStreak: current,
+      isTodayCompleted: todayCompleted,
+    };
+  });
+
   return {
     habits,
     completions,
@@ -311,6 +316,7 @@ export function useHabits(userId: string | undefined) {
     toggleCompletion,
     isTodayCompleted,
     getStreakForHabit,
+    habitSummaries,
     refetch,
     refetchCompletions,
   };

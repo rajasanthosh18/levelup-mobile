@@ -1,12 +1,10 @@
 import { supabase } from '@/lib/supabase';
+import { userPenaltyKeys } from '@/lib/query-keys';
 import type { Database } from '@/types/supabase';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 type UserPenaltyRow = Database['public']['Tables']['user_penalties']['Row'];
 type UserPenaltyInsert = Database['public']['Tables']['user_penalties']['Insert'];
-
-const userPenaltiesQueryKey = (userId: string | undefined) =>
-  ['userPenalties', userId] as const;
 
 async function fetchUserPenalties(
   userId: string | undefined
@@ -28,7 +26,7 @@ export function useUserPenalties(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: userPenaltiesQueryKey(userId),
+    queryKey: userPenaltyKeys.all(userId),
     queryFn: () => fetchUserPenalties(userId),
     enabled: !!userId,
   });
@@ -62,7 +60,7 @@ export function useCreateUserPenalty(userId: string | undefined) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: userPenaltiesQueryKey(userId) });
+      queryClient.invalidateQueries({ queryKey: userPenaltyKeys.all(userId) });
     },
   });
 
@@ -86,4 +84,3 @@ export function useCreateUserPenalty(userId: string | undefined) {
   };
 }
 
-export { userPenaltiesQueryKey };

@@ -1,11 +1,9 @@
 import { supabase } from '@/lib/supabase';
+import { profileKeys } from '@/lib/query-keys';
 import type { Database } from '@/types/supabase';
 import { useQuery } from '@tanstack/react-query';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
-
-export const profileQueryKey = (userId: string | undefined) =>
-  ['profile', userId] as const;
 
 async function fetchProfile(userId: string | undefined): Promise<ProfileRow | null> {
   if (!userId) return null;
@@ -25,7 +23,7 @@ export function useProfile(userId: string | undefined) {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: profileQueryKey(userId),
+    queryKey: profileKeys.all(userId),
     queryFn: () => fetchProfile(userId),
     enabled: !!userId,
   });

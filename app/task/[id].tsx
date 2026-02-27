@@ -5,19 +5,13 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DatePickerModal } from '@/components/date-picker-modal';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { useLabels, useTaskLabels } from '@/hooks/use-labels';
-import { useLists } from '@/hooks/use-lists';
-import { useTasks } from '@/hooks/use-tasks';
-import { useUserPenalties } from '@/hooks/use-user-penalties';
+import { useTaskDetail } from '@/hooks/use-task-detail';
 import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
-import type { Database } from '@/types/supabase';
 import type { TaskPriority } from '@/types/supabase';
-
-type TaskRow = Database['public']['Tables']['tasks']['Row'];
 
 const ACCENT_ORANGE = '#f97316';
 const TEXT_PRIMARY = '#ECEDEE';
@@ -25,18 +19,6 @@ const TEXT_MUTED = '#9BA1A6';
 const BORDER = 'rgba(255,255,255,0.06)';
 
 const PRIORITY_ORDER: TaskPriority[] = ['none', 'low', 'medium', 'high'];
-
-function getTaskPenaltyLabel(
-  task: TaskRow,
-  userPenalties: { id: string; name: string }[]
-): string {
-  if (task.penalty_id) {
-    const up = userPenalties.find((p) => p.id === task.penalty_id);
-    if (up) return up.name;
-  }
-  if (task.penalty_type) return task.penalty_type === 'custom' ? 'Custom' : task.penalty_type;
-  return '';
-}
 
 function getPriorityColor(priority: string): string {
   switch (priority) {
@@ -82,20 +64,26 @@ export default function TaskDetailScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
-  const { tasks, loading, updateTask, deleteTask, markPenaltyDone } = useTasks(userId);
-  const { userPenalties } = useUserPenalties(userId);
-  const { lists, createList } = useLists(userId);
-  const { labels, createLabel } = useLabels(userId);
-  const { labelIds, setLabels } = useTaskLabels(id, userId);
+  const {
+    task,
+    priority: detailPriority,
+    dueDate,
+    hasPenalty,
+    hasPendingPenalty,
+    penaltyLabel,
+    loading,
+    labelIds,
+    labels,
+    lists,
+    createLabel,
+    createList,
+    setLabels,
+    updateTask,
+    deleteTask,
+    markPenaltyDone,
+  } = useTaskDetail(id);
 
-  const task = id ? tasks.find((t) => t.id === id) ?? null : null;
-  const priority = (task?.priority ?? 'none') as TaskPriority;
-  const dueDate = task?.due_date ? new Date(task.due_date) : null;
-  const now = new Date();
-  const isMissed = !!task && !!dueDate && dueDate < now && !task.completed;
-  const hasPenalty = task && (task.penalty_id != null || task.penalty_type != null);
-  const hasPendingPenalty =
-    !!task && isMissed && (!!task.penalty_type || !!task.penalty_id) && !task.penalty_completed_at;
+  const priority = (detailPriority ?? 'none') as TaskPriority;
 
   const [editableTitle, setEditableTitle] = useState('');
   const [editableDescription, setEditableDescription] = useState('');
@@ -104,6 +92,7 @@ export default function TaskDetailScreen() {
   const [isLabelPickerOpen, setIsLabelPickerOpen] = useState(false);
   const [markingPenaltyTaskId, setMarkingPenaltyTaskId] = useState<string | null>(null);
   const [penaltyError, setPenaltyError] = useState<string | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
 
   const navigation = useNavigation();
   const saveStateRef = useRef({
@@ -187,19 +176,19 @@ export default function TaskDetailScreen() {
   };
 
   const cyclePriority = () => {
-    if (!task || !userId) return;
+    if (!task) return;
     const idx = PRIORITY_ORDER.indexOf(priority);
     const next = PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length];
     updateTask(task.id, { priority: next });
   };
 
   const toggleComplete = () => {
-    if (!task || !userId) return;
+    if (!task) return;
     updateTask(task.id, { completed: !task.completed });
   };
 
   const handleDelete = async () => {
-    if (!task || !userId) return;
+    if (!task) return;
     const result = await deleteTask(task.id);
     if (result.error) {
       Alert.alert('Error', result.error);
@@ -215,10 +204,8 @@ export default function TaskDetailScreen() {
     ]);
   };
 
-  const penaltyLabel = task ? getTaskPenaltyLabel(task, userPenalties) : '';
-
   const handleDueDateConfirm = (date: Date | null, time?: Date | null) => {
-    if (!task || !userId) return;
+    if (!task) return;
     if (!date) {
       updateTask(task.id, { due_date: null });
       return;
@@ -231,7 +218,7 @@ export default function TaskDetailScreen() {
   };
 
   const handlePerformPenalty = () => {
-    if (!task || !userId) return;
+    if (!task) return;
     Alert.alert(
       'Mark penalty as done?',
       penaltyLabel ? `Did you complete "${penaltyLabel}"?` : 'Did you complete your penalty?',
@@ -305,11 +292,85 @@ export default function TaskDetailScreen() {
           <Pressable onPress={cyclePriority} style={{ padding: 8 }} hitSlop={12}>
             <MaterialIcons name="flag" size={24} color={getPriorityColor(priority)} />
           </Pressable>
-          <Pressable onPress={showDeleteMenu} style={{ padding: 8 }} hitSlop={12}>
+          <Pressable
+            onPress={() => setMenuVisible((v) => !v)}
+            style={{ padding: 8 }}
+            hitSlop={12}>
             <MaterialIcons name="more-vert" size={24} color={TEXT_PRIMARY} />
           </Pressable>
         </View>
       </View>
+
+      {menuVisible && (
+        <View
+          style={{
+            position: 'absolute',
+            top: insets.top + 56,
+            right: 12,
+            backgroundColor: '#1f2937',
+            borderRadius: 12,
+            paddingVertical: 8,
+            minWidth: 180,
+            zIndex: 10,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 4,
+            elevation: 5,
+          }}>
+          <Pressable
+            onPress={() => {
+              setIsListPickerOpen(true);
+              setMenuVisible(false);
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 10,
+              paddingHorizontal: 16,
+            }}>
+            <MaterialIcons name="format-list-bulleted" size={20} color={TEXT_PRIMARY} />
+            <ThemedText
+              style={{ fontSize: 15, color: TEXT_PRIMARY, marginLeft: 12 }}>
+              Change list
+            </ThemedText>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setIsLabelPickerOpen(true);
+              setMenuVisible(false);
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 10,
+              paddingHorizontal: 16,
+            }}>
+            <MaterialIcons name="label-outline" size={20} color={TEXT_PRIMARY} />
+            <ThemedText
+              style={{ fontSize: 15, color: TEXT_PRIMARY, marginLeft: 12 }}>
+              Edit labels
+            </ThemedText>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setMenuVisible(false);
+              showDeleteMenu();
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 10,
+              paddingHorizontal: 16,
+            }}>
+            <MaterialIcons name="delete-outline" size={20} color="#f87171" />
+            <ThemedText
+              style={{ fontSize: 15, color: '#f87171', marginLeft: 12 }}>
+              Delete task
+            </ThemedText>
+          </Pressable>
+        </View>
+      )}
 
       <ScrollView
         style={{ flex: 1 }}
@@ -390,81 +451,25 @@ export default function TaskDetailScreen() {
           editable={true}
         />
 
-        {/* List row */}
-        <Pressable
-          onPress={() => {
-            setIsListPickerOpen((v) => !v);
-            if (isLabelPickerOpen) setIsLabelPickerOpen(false);
-          }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginTop: 24,
-            paddingVertical: 12,
-            paddingHorizontal: 0,
-            gap: 12,
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`List: ${task.list_id == null ? 'Inbox' : lists.find((l) => l.id === task.list_id)?.name ?? 'List'}`}>
-          <MaterialIcons name="format-list-bulleted" size={24} color={TEXT_MUTED} />
-          <ThemedText style={{ fontSize: 16, color: TEXT_PRIMARY, flex: 1 }}>
-            {task.list_id == null
-              ? 'Inbox'
-              : lists.find((l) => l.id === task.list_id)?.name ?? 'List'}
-          </ThemedText>
-          <MaterialIcons name="chevron-right" size={24} color={TEXT_MUTED} />
-        </Pressable>
         <ListPicker
           open={isListPickerOpen}
           onClose={() => setIsListPickerOpen(false)}
           lists={lists}
           selectedListId={task.list_id}
           onSelect={(listId) => {
-            if (task && userId) updateTask(task.id, { list_id: listId });
+            if (task) updateTask(task.id, { list_id: listId });
             setIsListPickerOpen(false);
           }}
           userId={userId}
           onCreateList={async (input) => {
             const res = await createList(input);
             if (res.id) {
-              if (task && userId) updateTask(task.id, { list_id: res.id });
+              if (task) updateTask(task.id, { list_id: res.id });
               setIsListPickerOpen(false);
             }
             return res;
           }}
         />
-
-        {/* Labels row */}
-        <Pressable
-          onPress={() => {
-            setIsLabelPickerOpen((v) => !v);
-            if (isListPickerOpen) setIsListPickerOpen(false);
-          }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginTop: 8,
-            paddingVertical: 12,
-            paddingHorizontal: 0,
-            gap: 12,
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`Labels: ${labelIds.length} selected`}>
-          <MaterialIcons name="label-outline" size={24} color={TEXT_MUTED} />
-          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {labelIds.length === 0 ? (
-              <ThemedText style={{ fontSize: 16, color: TEXT_MUTED }}>No labels</ThemedText>
-            ) : (
-              labelIds.map((labelId) => {
-                const label = labels.find((l) => l.id === labelId);
-                return label ? (
-                  <LabelChip key={label.id} name={label.name} color={label.color} size="md" />
-                ) : null;
-              })
-            )}
-          </View>
-          <MaterialIcons name="chevron-right" size={24} color={TEXT_MUTED} />
-        </Pressable>
         <LabelPicker
           open={isLabelPickerOpen}
           onClose={() => setIsLabelPickerOpen(false)}

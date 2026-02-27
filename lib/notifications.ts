@@ -48,13 +48,20 @@ export async function scheduleReminder(options: ScheduleOptions): Promise<string
   const { granted } = await ensurePermission();
   if (!granted) return null;
 
+  const trigger: Notifications.NotificationTriggerInput = {
+    type: Notifications.SchedulableTriggerInputTypes.DATE,
+    date: triggerAt,
+    ...(Platform.OS === 'android' && { channelId: ANDROID_CHANNEL_ID }),
+  };
+
   const identifier = await Notifications.scheduleNotificationAsync({
     content: {
       title,
       body,
       sound: 'default',
+      ...(Platform.OS === 'android' && { channelId: ANDROID_CHANNEL_ID }),
     },
-    trigger: triggerAt,
+    trigger,
   });
   return identifier;
 }

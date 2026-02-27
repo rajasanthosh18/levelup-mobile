@@ -1,6 +1,7 @@
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { usePendingPenalties } from '@/hooks/use-pending-penalties';
 import { useTasks } from '@/hooks/use-tasks';
+import { ScreenLayout } from '@/components/screen-layout';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import {
@@ -86,44 +87,12 @@ export default function PenaltiesScreen() {
     [router]
   );
 
-  if (error) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Penalties
-        </ThemedText>
-        <ThemedText style={styles.fieldError}>{error}</ThemedText>
-        <Pressable style={styles.retryBtn} onPress={() => refetch()}>
-          <ThemedText style={styles.retryBtnText}>Retry</ThemedText>
-        </Pressable>
-      </ThemedView>
-    );
-  }
-
-  if (loading) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Penalties
-        </ThemedText>
-        <ActivityIndicator style={styles.loader} color="#a78bfa" />
-      </ThemedView>
-    );
-  }
-
   return (
-    <ThemedView style={styles.container}>
+    <ScreenLayout title="Penalties" subtitle="Tasks you missed — do the penalty to clear them.">
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
         showsVerticalScrollIndicator={false}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Penalties
-        </ThemedText>
-        <ThemedText style={styles.subtitle}>
-          Tasks you missed — do the penalty to clear them.
-        </ThemedText>
-
         {markError ? (
           <ThemedText style={styles.fieldError}>{markError}</ThemedText>
         ) : null}
@@ -166,7 +135,7 @@ export default function PenaltiesScreen() {
           )}
         </View>
       </ScrollView>
-    </ThemedView>
+    </ScreenLayout>
   );
 }
 

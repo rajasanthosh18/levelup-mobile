@@ -1,11 +1,12 @@
 import { CreateHabitForm } from '@/components/create-habit-form';
+import { FabButton } from '@/components/fab-button';
 import { HabitCard } from '@/components/habit-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import {
   useHabits,
-  getStreakForHabit,
   isDueToday,
 } from '@/hooks/use-habits';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -61,7 +62,7 @@ export default function HabitsScreen() {
     createHabit,
     toggleCompletion,
     isTodayCompleted,
-    getStreakForHabit,
+    habitSummaries,
   } = useHabits(userId);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [allHabitsOpen, setAllHabitsOpen] = useState(false);
@@ -179,7 +180,8 @@ export default function HabitsScreen() {
         ) : (
           <>
             {habitsDueToday.map((habit) => {
-              const { current } = getStreakForHabit(habit.id, completions, habit);
+              const summary = habitSummaries.find((s) => s.habitId === habit.id);
+              const current = summary?.currentStreak ?? 0;
               return (
                 <HabitCard
                   key={habit.id}
@@ -209,7 +211,8 @@ export default function HabitsScreen() {
             )}
             {allHabitsOpen &&
               habitsNotDueToday.map((habit) => {
-                const { current } = getStreakForHabit(habit.id, completions, habit);
+                const summary = habitSummaries.find((s) => s.habitId === habit.id);
+                const current = summary?.currentStreak ?? 0;
                 return (
                   <HabitCard
                     key={habit.id}
@@ -226,68 +229,30 @@ export default function HabitsScreen() {
         )}
       </ScrollView>
 
-      <Pressable
-        style={{
-          position: 'absolute',
-          right: 20,
-          bottom: insets.bottom + 72,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: '#a78bfa',
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.3,
-          shadowRadius: 4,
-          elevation: 8,
-        }}
-        onPress={() => setCreateModalVisible(true)}>
-        <MaterialIcons name="add" size={32} color="#fff" />
-      </Pressable>
+      <FabButton
+        bottomInset={insets.bottom}
+        color="#a78bfa"
+        iconName="add"
+        accessibilityLabel="Add habit"
+        onPress={() => setCreateModalVisible(true)}
+      />
 
-      <Modal
+      <BottomSheetModal
         visible={createModalVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setCreateModalVisible(false)}>
-        <Pressable
-          style={{
-            ...StyleSheet.absoluteFillObject,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-          }}
-          onPress={() => setCreateModalVisible(false)}
-        />
-        <View style={{ flex: 1 }}>
-          <KeyboardAvoidingView
-            style={{ flex: 1, justifyContent: 'flex-end' }}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={insets.top}>
-            <Pressable
-              style={{
-                backgroundColor: '#151718',
-                borderTopLeftRadius: 20,
-                borderTopRightRadius: 20,
-                paddingBottom: insets.bottom,
-              }}
-              onPress={(e) => e.stopPropagation()}>
-              <View className="flex-row justify-end px-4 pt-2 pb-2">
-                <Pressable hitSlop={12} onPress={() => setCreateModalVisible(false)}>
-                  <MaterialIcons name="close" size={24} color="#ECEDEE" />
-                </Pressable>
-              </View>
-              <CreateHabitForm
-                onSubmit={handleCreateHabit}
-                onSuccess={() => setCreateModalVisible(false)}
-                showError
-                autoFocus
-                keyboardManagedByParent
-              />
-            </Pressable>
-          </KeyboardAvoidingView>
+        onClose={() => setCreateModalVisible(false)}>
+        <View className="flex-row justify-end px-4 pt-2 pb-2">
+          <Pressable hitSlop={12} onPress={() => setCreateModalVisible(false)}>
+            <MaterialIcons name="close" size={24} color="#ECEDEE" />
+          </Pressable>
         </View>
-      </Modal>
+        <CreateHabitForm
+          onSubmit={handleCreateHabit}
+          onSuccess={() => setCreateModalVisible(false)}
+          showError
+          autoFocus
+          keyboardManagedByParent
+        />
+      </BottomSheetModal>
     </ThemedView>
   );
 }
