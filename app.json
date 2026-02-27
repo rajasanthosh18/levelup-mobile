@@ -42,7 +42,16 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#a78bfa",
+          "androidMode": "default",
+          "androidCollapsedTitle": "Reminders"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

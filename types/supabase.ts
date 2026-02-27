@@ -68,6 +68,8 @@ export interface Database {
           penalty_id: string | null;
           penalty_completed_at: string | null;
           list_id: string | null;
+          remind_at: string | null;
+          reminder_notification_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -83,6 +85,8 @@ export interface Database {
           penalty_id?: string | null;
           penalty_completed_at?: string | null;
           list_id?: string | null;
+          remind_at?: string | null;
+          reminder_notification_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -98,6 +102,8 @@ export interface Database {
           penalty_id?: string | null;
           penalty_completed_at?: string | null;
           list_id?: string | null;
+          remind_at?: string | null;
+          reminder_notification_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -200,6 +206,8 @@ export interface Database {
           icon: string | null;
           is_archived: boolean;
           start_date: string | null;
+          remind_at: string | null;
+          reminder_notification_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -214,6 +222,8 @@ export interface Database {
           icon?: string | null;
           is_archived?: boolean;
           start_date?: string | null;
+          remind_at?: string | null;
+          reminder_notification_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -228,6 +238,8 @@ export interface Database {
           icon?: string | null;
           is_archived?: boolean;
           start_date?: string | null;
+          remind_at?: string | null;
+          reminder_notification_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };

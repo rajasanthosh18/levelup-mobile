@@ -9,6 +9,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
+import { useEffect } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { AuthDeepLinkHandler } from "@/components/auth-deep-link-handler";
@@ -17,12 +18,19 @@ import { SplashScreenController } from "@/components/splash-screen-controller";
 import { StreakRecorder } from "@/components/streak-recorder";
 import { useAuthContext } from "@/hooks/use-auth-context";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { initNotifications } from "@/lib/notifications";
 import { queryClient } from "@/lib/query-client";
 import AuthProvider from "@/providers/auth-provider";
 import { View } from "react-native";
 
 function RootNavigator() {
   const { isLoggedIn } = useAuthContext();
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      initNotifications().catch(() => {});
+    }
+  }, [isLoggedIn]);
 
   return (
     <>
