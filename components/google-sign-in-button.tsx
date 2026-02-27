@@ -3,7 +3,6 @@ import { supabase } from '@/lib/supabase';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { makeRedirectUri } from 'expo-auth-session';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -26,12 +25,12 @@ function getWebOrigin(): string {
   return 'http://localhost:8081';
 }
 
-const GOOGLE_G_ICON = require('@/assets/images/google-g.png');
+// Avoid requiring google-g.png so it is not bundled (fixes AAPT2 compile error on Android release).
+// The button uses the text "G" fallback for the icon.
 
 export default function GoogleSignInButton() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [iconError, setIconError] = useState(false);
   const colorScheme = useColorScheme() ?? 'light';
 
   const handlePress = async () => {
@@ -108,7 +107,7 @@ export default function GoogleSignInButton() {
           <ActivityIndicator color="#1a1a1a" />
         ) : (
           <View style={styles.buttonContent}>
-            <GoogleIcon onError={() => setIconError(true)} useFallback={iconError} />
+            <GoogleIcon />
             <Text style={styles.buttonText} allowFontScaling={true}>
               Continue with Google
             </Text>
@@ -120,27 +119,10 @@ export default function GoogleSignInButton() {
   );
 }
 
-function GoogleIcon({
-  onError,
-  useFallback,
-}: {
-  onError: () => void;
-  useFallback: boolean;
-}) {
-  if (useFallback) {
-    return (
-      <View style={styles.icon}>
-        <Text style={styles.g}>G</Text>
-      </View>
-    );
-  }
+function GoogleIcon() {
   return (
     <View style={styles.icon}>
-      <Image
-        source={GOOGLE_G_ICON}
-        style={styles.iconImage}
-        onError={onError}
-      />
+      <Text style={styles.g}>G</Text>
     </View>
   );
 }
@@ -190,10 +172,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconImage: {
-    width: 28,
-    height: 28,
   },
   g: {
     fontSize: 18,
