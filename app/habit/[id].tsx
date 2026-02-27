@@ -92,7 +92,7 @@ export default function HabitDetailScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [viewDate, setViewDate] = useState(() => new Date());
 
-  const habit = id ? habits.find((h) => h.id === id) ?? null;
+  const habit = id ? habits.find((h) => h.id === id) : null;
   const { current: currentStreak, longest: longestStreak } = habit
     ? getStreakForHabit(habit.id, completions, habit)
     : { current: 0, longest: 0 };
