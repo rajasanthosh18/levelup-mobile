@@ -78,6 +78,8 @@ export type CreateTaskFormProps = {
   keyboardManagedByParent?: boolean;
   /** Required for penalty dropdown (user penalties + create custom). */
   userId?: string | undefined;
+  /** Pre-select this list when form is used from a specific context (e.g. Todos tab). */
+  defaultListId?: string | null;
 };
 
 export function CreateTaskForm({
@@ -88,6 +90,7 @@ export function CreateTaskForm({
   compact = false,
   keyboardManagedByParent = false,
   userId,
+  defaultListId,
 }: CreateTaskFormProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -99,7 +102,7 @@ export function CreateTaskForm({
   const [isPenaltyDropdownOpen, setIsPenaltyDropdownOpen] = useState(false);
   const [isAddingCustom, setIsAddingCustom] = useState(false);
   const [customPenaltyName, setCustomPenaltyName] = useState('');
-  const [listId, setListId] = useState<string | null>(null);
+  const [listId, setListId] = useState<string | null>(defaultListId ?? null);
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [isListPickerOpen, setIsListPickerOpen] = useState(false);
   const [isLabelPickerOpen, setIsLabelPickerOpen] = useState(false);
@@ -118,6 +121,10 @@ export function CreateTaskForm({
       return () => clearTimeout(t);
     }
   }, [autoFocus]);
+
+  useEffect(() => {
+    setListId(defaultListId ?? null);
+  }, [defaultListId]);
 
   const handleSubmit = async () => {
     const t = title.trim();

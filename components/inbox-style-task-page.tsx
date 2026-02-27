@@ -48,6 +48,8 @@ export type InboxStyleTaskPageProps = {
   fabColor?: string;
   /** When set, only tasks in this list are shown. Use null for Inbox. */
   listId?: string | null;
+  /** Pre-select this list in the create-task form (e.g. current list on Todos tab). */
+  defaultListId?: string | null;
 };
 
 const DEFAULT_FAB_COLOR = '#a78bfa';
@@ -56,6 +58,7 @@ export function InboxStyleTaskPage({
   title,
   fabColor = DEFAULT_FAB_COLOR,
   listId,
+  defaultListId,
 }: InboxStyleTaskPageProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -275,6 +278,7 @@ export function InboxStyleTaskPage({
                 compact
                 userId={userId}
                 keyboardManagedByParent
+                defaultListId={defaultListId}
               />
             </Pressable>
           </KeyboardAvoidingView>

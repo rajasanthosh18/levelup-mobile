@@ -1,33 +1,133 @@
+import { ScreenLayout } from '@/components/screen-layout';
+import { ThemedText } from '@/components/themed-text';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useProfile } from '@/hooks/use-profile';
-import { View } from 'react-native';
-import { ThemedText } from '@/components/themed-text';
-import { InboxStyleTaskPage } from '@/components/inbox-style-task-page';
+import { supabase } from '@/lib/supabase';
+import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  View,
+} from 'react-native';
 
 export default function RewardsScreen() {
+  const router = useRouter();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
-  const { currentStreak, longestStreak, isLoading } = useProfile(userId);
+  const { profile, currentStreak, longestStreak, isLoading } = useProfile(userId);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const displayName = profile?.full_name ?? session?.user?.user_metadata?.full_name ?? 'User';
+  const email = profile?.email ?? session?.user?.email ?? '';
+  const avatarUrl = profile?.avatar_url ?? session?.user?.user_metadata?.avatar_url ?? null;
+
+  const handleLogout = useCallback(() => {
+    Alert.alert(
+      'Log out',
+      'Are you sure you want to log out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log out',
+          style: 'destructive',
+          onPress: async () => {
+            setLoggingOut(true);
+            await supabase.auth.signOut();
+            setLoggingOut(false);
+            router.replace('/(auth)/login');
+          },
+        },
+      ]
+    );
+  }, [router]);
 
   return (
-    <View style={{ flex: 1 }}>
-      {!isLoading && (currentStreak > 0 || longestStreak > 0) && (
-        <View className="mx-4 mt-2 mb-1 flex-row items-center gap-3 rounded-xl bg-[#1e293b] px-4 py-3">
-          <MaterialIcons name="whatshot" size={28} color="#f59e0b" />
-          <View>
-            <ThemedText className="text-base font-semibold text-white">
-              {currentStreak} day streak
-            </ThemedText>
-            {longestStreak > 0 && (
-              <ThemedText className="text-sm text-gray-400">
-                Best: {longestStreak} days
-              </ThemedText>
-            )}
-          </View>
+    <ScreenLayout title="Profile">
+      {isLoading ? (
+        <View className="items-center justify-center py-12">
+          <ActivityIndicator size="large" color="#a78bfa" />
         </View>
+      ) : (
+        <>
+          {/* User details */}
+          <View className="mb-6 flex-row items-center gap-4 rounded-2xl bg-[#1e293b] p-4">
+            {avatarUrl ? (
+              <Image
+                source={{ uri: avatarUrl }}
+                className="h-16 w-16 rounded-full bg-[#334155]"
+                contentFit="cover"
+              />
+            ) : (
+              <View className="h-16 w-16 items-center justify-center rounded-full bg-[#334155]">
+                <MaterialIcons name="person" size={32} color="#94a3b8" />
+              </View>
+            )}
+            <View className="flex-1">
+              <ThemedText className="text-lg font-semibold text-white">
+                {displayName}
+              </ThemedText>
+              {email ? (
+                <ThemedText className="mt-0.5 text-sm text-gray-400" numberOfLines={1}>
+                  {email}
+                </ThemedText>
+              ) : null}
+            </View>
+          </View>
+
+          {/* Streak details */}
+          <View className="mb-6 rounded-2xl bg-[#1e293b] p-4">
+            <ThemedText className="mb-3 text-base font-semibold text-white">
+              Streaks
+            </ThemedText>
+            <View className="flex-row gap-4">
+              <View className="flex-1 flex-row items-center gap-3 rounded-xl bg-[#0f172a] px-4 py-3">
+                <MaterialIcons name="whatshot" size={28} color="#f59e0b" />
+                <View>
+                  <ThemedText className="text-2xl font-bold text-white">
+                    {currentStreak}
+                  </ThemedText>
+                  <ThemedText className="text-sm text-gray-400">
+                    Current streak (days)
+                  </ThemedText>
+                </View>
+              </View>
+              <View className="flex-1 flex-row items-center gap-3 rounded-xl bg-[#0f172a] px-4 py-3">
+                <MaterialIcons name="emoji-events" size={28} color="#a78bfa" />
+                <View>
+                  <ThemedText className="text-2xl font-bold text-white">
+                    {longestStreak}
+                  </ThemedText>
+                  <ThemedText className="text-sm text-gray-400">
+                    Best streak (days)
+                  </ThemedText>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          {/* Logout */}
+          <Pressable
+            onPress={handleLogout}
+            disabled={loggingOut}
+            className="flex-row items-center justify-center gap-2 rounded-xl bg-[#7f1d1d]/40 py-3 active:opacity-80 disabled:opacity-60"
+            accessibilityRole="button"
+            accessibilityLabel="Log out"
+          >
+            {loggingOut ? (
+              <ActivityIndicator size="small" color="#f87171" />
+            ) : (
+              <MaterialIcons name="logout" size={22} color="#f87171" />
+            )}
+            <ThemedText className="text-base font-semibold text-[#f87171]">
+              {loggingOut ? 'Logging out…' : 'Log out'}
+            </ThemedText>
+          </Pressable>
+        </>
       )}
-      <InboxStyleTaskPage title="Rewards" fabColor="#a78bfa" />
-    </View>
+    </ScreenLayout>
   );
 }

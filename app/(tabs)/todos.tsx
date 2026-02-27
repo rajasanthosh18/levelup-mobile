@@ -1,57 +1,66 @@
 import { BottomSheetModal } from '@/components/bottom-sheet-modal';
-import { CreateTaskForm } from '@/components/create-task-form';
-import { FabButton } from '@/components/fab-button';
+import { InboxStyleTaskPage } from '@/components/inbox-style-task-page';
 import { ScreenLayout } from '@/components/screen-layout';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useLists } from '@/hooks/use-lists';
-import { useTasks } from '@/hooks/use-tasks';
+import { useTodosListStore } from '@/stores/todos-list-store';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const INBOX_COLOR = '#a78bfa';
+const INBOX_TITLE = 'Inbox';
 
 export default function TodosScreen() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
-  const { lists, loading: listsLoading, createList } = useLists(userId);
-  const { tasks, loading: tasksLoading, createTask } = useTasks(userId);
-  const [createTaskModalVisible, setCreateTaskModalVisible] = useState(false);
+  const { lists, createList } = useLists(userId);
+  const { selectedListId, setSelectedListId, hydrate, hydrated } = useTodosListStore();
+
+  const [switcherSheetVisible, setSwitcherSheetVisible] = useState(false);
   const [newListModalVisible, setNewListModalVisible] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [creatingList, setCreatingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
-  const inboxCount = useMemo(
-    () => tasks.filter((t) => !t.list_id && !t.completed).length,
-    [tasks]
-  );
-  const listCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    lists.forEach((list) => {
-      map[list.id] = tasks.filter((t) => t.list_id === list.id && !t.completed).length;
-    });
-    return map;
-  }, [lists, tasks]);
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
-  const handleOpenList = (id: string) => {
-    router.push({ pathname: '/list/[id]' as const, params: { id } });
+  const effectiveListId = useMemo(() => {
+    if (!hydrated) return 'inbox';
+    const id = selectedListId ?? 'inbox';
+    if (id === 'inbox') return 'inbox';
+    const exists = lists.some((l) => l.id === id);
+    return exists ? id : 'inbox';
+  }, [selectedListId, lists, hydrated]);
+
+  const currentList = useMemo(
+    () => (effectiveListId === 'inbox' ? null : lists.find((l) => l.id === effectiveListId)),
+    [effectiveListId, lists]
+  );
+
+  const displayTitle = effectiveListId === 'inbox' ? INBOX_TITLE : (currentList?.name ?? INBOX_TITLE);
+  const fabColor = effectiveListId === 'inbox' ? INBOX_COLOR : (currentList?.color ?? INBOX_COLOR);
+  const listIdForPage = effectiveListId === 'inbox' ? null : effectiveListId;
+  const defaultListIdForForm = effectiveListId === 'inbox' ? null : effectiveListId;
+
+  const handleSelectList = (id: 'inbox' | string) => {
+    setSelectedListId(id);
+    setSwitcherSheetVisible(false);
+  };
+
+  const handleOpenNewList = () => {
+    setSwitcherSheetVisible(false);
+    setNewListModalVisible(true);
   };
 
   const handleCreateList = async () => {
@@ -67,86 +76,85 @@ export default function TodosScreen() {
     }
     setNewListName('');
     setNewListModalVisible(false);
-    if (result.id) handleOpenList(result.id);
+    if (result.id) {
+      setSelectedListId(result.id);
+    }
   };
 
-  const loading = listsLoading || tasksLoading;
+  if (!hydrated) {
+    return (
+      <ScreenLayout title="To Do's" scroll={false}>
+        <View style={styles.loaderWrap}>
+          <ActivityIndicator size="large" color={INBOX_COLOR} />
+        </View>
+      </ScreenLayout>
+    );
+  }
 
   return (
-    <ScreenLayout title="To Do's">
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
-        showsVerticalScrollIndicator={false}>
+    <ScreenLayout title="To Do's" scroll={false}>
+      <Pressable
+        style={styles.switcherRow}
+        onPress={() => setSwitcherSheetVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`Current list: ${displayTitle}. Tap to switch list.`}>
+        <View style={[styles.switcherDot, { backgroundColor: fabColor }]} />
+        <ThemedText style={styles.switcherTitle} numberOfLines={1}>
+          {displayTitle}
+        </ThemedText>
+        <MaterialIcons name="arrow-drop-down" size={24} color="#9BA1A6" />
+      </Pressable>
 
-        <Pressable
-          style={styles.card}
-          onPress={() => handleOpenList('inbox')}
-          accessibilityRole="button"
-          accessibilityLabel={`Inbox, ${inboxCount} tasks`}>
-          <View style={[styles.cardColorDot, { backgroundColor: INBOX_COLOR }]} />
-          <View style={styles.cardContent}>
-            <ThemedText style={styles.cardTitle}>Inbox</ThemedText>
-            <ThemedText style={styles.cardCount}>{inboxCount} tasks</ThemedText>
-          </View>
-          <MaterialIcons name="chevron-right" size={24} color="#9BA1A6" />
-        </Pressable>
-
-        {lists.map((list) => (
-          <Pressable
-            key={list.id}
-            style={styles.card}
-            onPress={() => handleOpenList(list.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`${list.name}, ${listCounts[list.id] ?? 0} tasks`}>
-            <View style={[styles.cardColorDot, { backgroundColor: list.color }]} />
-            <View style={styles.cardContent}>
-              <ThemedText style={styles.cardTitle}>{list.name}</ThemedText>
-              <ThemedText style={styles.cardCount}>
-                {listCounts[list.id] ?? 0} tasks
-              </ThemedText>
-            </View>
-            <MaterialIcons name="chevron-right" size={24} color="#9BA1A6" />
-          </Pressable>
-        ))}
-
-        <Pressable
-          style={styles.newListRow}
-          onPress={() => setNewListModalVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Create new list">
-          <MaterialIcons name="add" size={24} color={INBOX_COLOR} />
-          <ThemedText style={styles.newListText}>New List</ThemedText>
-        </Pressable>
-      </ScrollView>
-
-      <FabButton
-        bottomInset={insets.bottom}
-        color={INBOX_COLOR}
-        iconName="add"
-        accessibilityLabel="Add task"
-        onPress={() => setCreateTaskModalVisible(true)}
-      />
+      <View style={styles.taskPageWrap}>
+        <InboxStyleTaskPage
+          title={displayTitle}
+          fabColor={fabColor}
+          listId={listIdForPage}
+          defaultListId={defaultListIdForForm}
+        />
+      </View>
 
       <BottomSheetModal
-        visible={createTaskModalVisible}
-        onClose={() => setCreateTaskModalVisible(false)}>
-        <View style={styles.modalHeaderMinimal}>
+        visible={switcherSheetVisible}
+        onClose={() => setSwitcherSheetVisible(false)}>
+        <View style={styles.sheetContent}>
+          <ThemedText style={styles.sheetTitle}>Switch list</ThemedText>
           <Pressable
-            hitSlop={12}
-            onPress={() => setCreateTaskModalVisible(false)}>
-            <MaterialIcons name="close" size={24} color="#ECEDEE" />
+            style={styles.sheetRow}
+            onPress={() => handleSelectList('inbox')}
+            accessibilityRole="button"
+            accessibilityLabel="Inbox">
+            <View style={[styles.sheetDot, { backgroundColor: INBOX_COLOR }]} />
+            <ThemedText style={styles.sheetRowText}>Inbox</ThemedText>
+            {effectiveListId === 'inbox' ? (
+              <MaterialIcons name="check" size={24} color={INBOX_COLOR} />
+            ) : null}
+          </Pressable>
+          {lists.map((list) => (
+            <Pressable
+              key={list.id}
+              style={styles.sheetRow}
+              onPress={() => handleSelectList(list.id)}
+              accessibilityRole="button"
+              accessibilityLabel={list.name}>
+              <View style={[styles.sheetDot, { backgroundColor: list.color }]} />
+              <ThemedText style={styles.sheetRowText} numberOfLines={1}>
+                {list.name}
+              </ThemedText>
+              {effectiveListId === list.id ? (
+                <MaterialIcons name="check" size={24} color={list.color} />
+              ) : null}
+            </Pressable>
+          ))}
+          <Pressable
+            style={styles.sheetNewRow}
+            onPress={handleOpenNewList}
+            accessibilityRole="button"
+            accessibilityLabel="Create new list">
+            <MaterialIcons name="add" size={24} color={INBOX_COLOR} />
+            <ThemedText style={styles.sheetNewText}>New list</ThemedText>
           </Pressable>
         </View>
-        <CreateTaskForm
-          onCreate={createTask}
-          onSuccess={() => setCreateTaskModalVisible(false)}
-          showError
-          autoFocus
-          compact
-          userId={userId}
-          keyboardManagedByParent
-        />
       </BottomSheetModal>
 
       <Modal
@@ -201,91 +209,76 @@ export default function TodosScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  loaderWrap: {
     flex: 1,
-    backgroundColor: '#151718',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  title: {
-    marginBottom: 16,
-  },
-  card: {
+  switcherRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#1f2937',
     borderRadius: 12,
     marginBottom: 12,
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    gap: 12,
+    gap: 10,
   },
-  cardColorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+  switcherDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
-  cardContent: {
+  switcherTitle: {
     flex: 1,
-  },
-  cardTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#ECEDEE',
   },
-  cardCount: {
-    fontSize: 13,
-    color: '#9BA1A6',
-    marginTop: 2,
+  taskPageWrap: {
+    flex: 1,
+    minHeight: 0,
   },
-  newListRow: {
+  sheetContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+  },
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#ECEDEE',
+    marginBottom: 12,
+  },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+    gap: 12,
+  },
+  sheetDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  sheetRowText: {
+    flex: 1,
+    fontSize: 16,
+    color: '#ECEDEE',
+  },
+  sheetNewRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 14,
-    paddingHorizontal: 16,
     marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.08)',
   },
-  newListText: {
+  sheetNewText: {
     fontSize: 15,
     color: '#a78bfa',
     fontWeight: '500',
-  },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 8,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  modalFullHeight: {
-    flex: 1,
-  },
-  modalKeyboardWrap: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#151718',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingBottom: 0,
   },
   modalHeaderMinimal: {
     flexDirection: 'row',
@@ -294,6 +287,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 4,
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   modalCenterWrap: {
     flex: 1,
@@ -348,8 +345,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#a78bfa',
     fontWeight: '600',
-  },
-  loader: {
-    marginVertical: 24,
   },
 });
