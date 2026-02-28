@@ -2,11 +2,13 @@ import { ScreenLayout } from '@/components/screen-layout';
 import { ThemedText } from '@/components/themed-text';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useProfile } from '@/hooks/use-profile';
+import { upsertProfileFromSession } from '@/lib/auth-callback';
 import { supabase } from '@/lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,16 +16,45 @@ import {
   View,
 } from 'react-native';
 
+function getDisplayName(
+  profile: { full_name?: string | null } | null,
+  session: ReturnType<typeof useAuthContext>['session']
+): string {
+  if (profile?.full_name) return profile.full_name;
+  const meta = session?.user?.user_metadata as Record<string, unknown> | undefined;
+  return (meta?.full_name as string) ?? (meta?.name as string) ?? session?.user?.email ?? 'User';
+}
+
+function getAvatarUrl(
+  profile: { avatar_url?: string | null } | null,
+  session: ReturnType<typeof useAuthContext>['session']
+): string | null {
+  if (profile?.avatar_url) return profile.avatar_url;
+  const meta = session?.user?.user_metadata as Record<string, unknown> | undefined;
+  return (meta?.avatar_url as string) ?? (meta?.picture as string) ?? null;
+}
+
 export default function RewardsScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { session } = useAuthContext();
   const userId = session?.user?.id;
-  const { profile, currentStreak, longestStreak, isLoading } = useProfile(userId);
+  const { profile, currentStreak, longestStreak, isLoading, refetch } = useProfile(userId);
   const [loggingOut, setLoggingOut] = useState(false);
+  const ensuredProfileRef = useRef(false);
 
-  const displayName = profile?.full_name ?? session?.user?.user_metadata?.full_name ?? 'User';
+  const displayName = getDisplayName(profile, session);
   const email = profile?.email ?? session?.user?.email ?? '';
-  const avatarUrl = profile?.avatar_url ?? session?.user?.user_metadata?.avatar_url ?? null;
+  const avatarUrl = getAvatarUrl(profile, session);
+
+  // If profile row is missing but we have a session (e.g. legacy sign-in), create it once
+  useEffect(() => {
+    if (!session?.user || profile !== null || isLoading || ensuredProfileRef.current) return;
+    ensuredProfileRef.current = true;
+    upsertProfileFromSession(session).then(({ error }) => {
+      if (!error) refetch();
+    });
+  }, [session, profile, isLoading, refetch]);
 
   const handleLogout = useCallback(() => {
     Alert.alert(
@@ -37,13 +68,14 @@ export default function RewardsScreen() {
           onPress: async () => {
             setLoggingOut(true);
             await supabase.auth.signOut();
+            queryClient.clear();
             setLoggingOut(false);
             router.replace('/(auth)/login');
           },
         },
       ]
     );
-  }, [router]);
+  }, [router, queryClient]);
 
   return (
     <ScreenLayout title="Profile">

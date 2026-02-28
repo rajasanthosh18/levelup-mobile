@@ -35,6 +35,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         session,
         isLoading,
         isLoggedIn: session != null,
+        __fromProvider: true,
       }}
     >
       {children}

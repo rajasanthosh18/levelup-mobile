@@ -1,3 +1,4 @@
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { createSessionFromUrl } from '@/lib/auth-callback';
 import { supabase } from '@/lib/supabase';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -5,7 +6,7 @@ import { makeRedirectUri } from 'expo-auth-session';
 import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -29,9 +30,18 @@ function getWebOrigin(): string {
 // The button uses the text "G" fallback for the icon.
 
 export default function GoogleSignInButton() {
+  const { session } = useAuthContext();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [navigateWhenSessionReady, setNavigateWhenSessionReady] = useState(false);
   const colorScheme = useColorScheme() ?? 'light';
+
+  useEffect(() => {
+    if (session != null && navigateWhenSessionReady) {
+      router.replace('/(app)/(tabs)' as Parameters<typeof router.replace>[0]);
+      setNavigateWhenSessionReady(false);
+    }
+  }, [session, navigateWhenSessionReady]);
 
   const handlePress = async () => {
     if (Platform.OS !== 'web') {
@@ -71,7 +81,7 @@ export default function GoogleSignInButton() {
 
       if (result.type === 'success' && result.url) {
         const ok = await createSessionFromUrl(result.url);
-        if (ok) router.replace('/(tabs)');
+        if (ok) setNavigateWhenSessionReady(true);
       } else if (result.type === 'cancel') {
         // User closed the browser; do not show an error
       } else {

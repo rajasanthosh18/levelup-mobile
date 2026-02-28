@@ -11,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
 import { AuthDeepLinkHandler } from "@/components/auth-deep-link-handler";
+import { AuthRedirectGuard } from "@/components/auth-redirect-guard";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { SplashScreenController } from "@/components/splash-screen-controller";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -27,6 +28,7 @@ export default function RootLayout() {
           <ErrorBoundary>
             <SplashScreenController />
             <AuthDeepLinkHandler />
+            <AuthRedirectGuard />
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(app)" />
               <Stack.Screen name="(auth)" />

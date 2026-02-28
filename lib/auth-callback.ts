@@ -1,4 +1,25 @@
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+
+/**
+ * Upserts the profiles row from the current session (e.g. after OAuth or when profile is missing).
+ * Google OAuth provides full_name, name, picture, avatar_url in user_metadata.
+ */
+export async function upsertProfileFromSession(session: Session): Promise<{ error: boolean }> {
+  const user = session?.user;
+  if (!user) return { error: true };
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const { error: profileError } = await supabase.from('profiles').upsert(
+    {
+      id: user.id,
+      email: user.email ?? null,
+      full_name: (meta.full_name as string) ?? (meta.name as string) ?? null,
+      avatar_url: (meta.avatar_url as string) ?? (meta.picture as string) ?? null,
+    },
+    { onConflict: 'id' }
+  );
+  return { error: !!profileError };
+}
 
 /**
  * Parses OAuth redirect URL (hash or query) and sets the Supabase session.
@@ -25,17 +46,8 @@ export async function createSessionFromUrl(url: string): Promise<boolean> {
       data: { session },
     } = await supabase.auth.getSession();
     if (session?.user) {
-      const { id, email } = session.user;
-      const meta = session.user.user_metadata ?? {};
-      await supabase.from('profiles').upsert(
-        {
-          id,
-          email: email ?? null,
-          full_name: meta.full_name ?? meta.name ?? null,
-          avatar_url: meta.avatar_url ?? null,
-        },
-        { onConflict: 'id' }
-      );
+      const { error: profileError } = await upsertProfileFromSession(session);
+      if (profileError) return false;
     }
     return true;
   } catch {
