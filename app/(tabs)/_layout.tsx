@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 
+import { GlobalTopBar } from '@/components/global-top-bar';
 import { HapticTab } from '@/components/haptic-tab';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useHabits, isDueToday } from '@/hooks/use-habits';
@@ -24,8 +25,10 @@ export default function TabLayout() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Tabs
-        screenOptions={{
+      <GlobalTopBar />
+      <View style={{ flex: 1 }}>
+        <Tabs
+          screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: TAB_ACTIVE,
           tabBarInactiveTintColor: TAB_INACTIVE,
@@ -47,9 +50,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="dailies"
           options={{
-            title: 'Challenge',
-            tabBarIcon: ({ color }) => <MaterialIcons name="emoji-events" size={24} color={color} />,
-            tabBarBadge: 1,
+            href: null,
+          }}
+        />
+        <Tabs.Screen
+          name="ai"
+          options={{
+            title: 'AI',
+            tabBarIcon: ({ color }) => <MaterialIcons name="smart-toy" size={24} color={color} />,
           }}
         />
         <Tabs.Screen
@@ -73,6 +81,7 @@ export default function TabLayout() {
           options={{
             title: 'Profile',
             tabBarIcon: ({ color }) => <MaterialIcons name="person" size={24} color={color} />,
+            href: null,
           }}
         />
         <Tabs.Screen
@@ -88,6 +97,7 @@ export default function TabLayout() {
           }}
         />
       </Tabs>
+      </View>
     </View>
   );
 }

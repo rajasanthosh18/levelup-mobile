@@ -17,7 +17,7 @@ const MAPPING: Record<string, ComponentProps<typeof MaterialIcons>['name']> = {
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
-  // Nav and tab icons (MaterialIcons used directly in app-header and tabs; here for IconSymbol use)
+  // Nav and tab icons (MaterialIcons used directly in global-top-bar and tabs; here for IconSymbol use)
   menu: 'menu',
   search: 'search',
   tune: 'tune',

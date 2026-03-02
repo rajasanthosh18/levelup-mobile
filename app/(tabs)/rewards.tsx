@@ -3,8 +3,11 @@ import { ThemedText } from '@/components/themed-text';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useProfile } from '@/hooks/use-profile';
 import { upsertProfileFromSession } from '@/lib/auth-callback';
+import { profileKeys } from '@/lib/query-keys';
+import { recordStreakActivity } from '@/lib/record-streak';
 import { supabase } from '@/lib/supabase';
 import { useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
@@ -55,6 +58,16 @@ export default function RewardsScreen() {
       if (!error) refetch();
     });
   }, [session, profile, isLoading, refetch]);
+
+  // Fallback: record streak when user views profile so we don't miss updates (e.g. if StreakRecorder ran before session was ready)
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      recordStreakActivity().then(({ error }) => {
+        if (!error) queryClient.invalidateQueries({ queryKey: profileKeys.all(userId) });
+      });
+    }, [userId, queryClient])
+  );
 
   const handleLogout = useCallback(() => {
     Alert.alert(

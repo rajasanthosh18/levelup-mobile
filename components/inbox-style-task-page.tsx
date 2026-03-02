@@ -2,7 +2,6 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { usePendingPenalties } from '@/hooks/use-pending-penalties';
 import { useInfiniteTasks, useTasks } from '@/hooks/use-tasks';
 import { useUserPenalties } from '@/hooks/use-user-penalties';
-import { AiTaskGeneratorSheet } from './ai-task-generator-sheet';
 import { FabButton } from '@/components/fab-button';
 import { CreateTaskForm } from '@/components/create-task-form';
 import { ThemedText } from '@/components/themed-text';
@@ -78,7 +77,6 @@ export function InboxStyleTaskPage({
   const { pendingPenalties } = usePendingPenalties(userId);
   const { userPenalties } = useUserPenalties(userId);
   const [createModalVisible, setCreateModalVisible] = useState(false);
-  const [aiSheetVisible, setAiSheetVisible] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(true);
 
   const openTaskDetail = useCallback(
@@ -133,7 +131,10 @@ export function InboxStyleTaskPage({
     <ThemedView style={styles.container}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: 8, paddingBottom: insets.bottom + 100 },
+        ]}
         showsVerticalScrollIndicator={false}>
         <ThemedText type="subtitle" style={styles.title}>
           {title}
@@ -240,23 +241,6 @@ export function InboxStyleTaskPage({
         </View>
       </ScrollView>
 
-      {userId ? (
-        <AiTaskGeneratorSheet
-          visible={aiSheetVisible}
-          onClose={() => setAiSheetVisible(false)}
-          userId={userId}
-          listId={normalizedListId ?? null}
-        />
-      ) : null}
-
-      <FabButton
-        bottomInset={insets.bottom}
-        color={fabColor}
-        iconName="auto-awesome"
-        accessibilityLabel="Generate tasks with AI"
-        onPress={() => setAiSheetVisible(true)}
-        style={{ bottom: insets.bottom + 72 + 56 + 12 }}
-      />
       <FabButton
         bottomInset={insets.bottom}
         color={fabColor}

@@ -2,7 +2,6 @@ import { Slot, Redirect } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
-import { AppHeader } from "@/components/app-header";
 import { StreakRecorder } from "@/components/streak-recorder";
 import { useAuthContext } from "@/hooks/use-auth-context";
 
@@ -12,7 +11,10 @@ export default function AppLayout() {
   useEffect(() => {
     if (!isLoggedIn) return;
     import("@/lib/notifications")
-      .then((m) => m.initNotifications())
+      .then((m) => {
+        m.initNotifications();
+        m.scheduleDailyMorningScheduleReminder();
+      })
       .catch(() => {});
   }, [isLoggedIn]);
 
@@ -32,7 +34,6 @@ export default function AppLayout() {
     <>
       <StreakRecorder />
       <View style={{ flex: 1 }}>
-        <AppHeader />
         <Slot />
       </View>
     </>

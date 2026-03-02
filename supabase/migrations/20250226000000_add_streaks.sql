@@ -44,10 +44,12 @@ BEGIN
     RETURN;
   END IF;
 
+  -- Already recorded activity today (UTC): no op (when last_date is NULL we fall through and set streak to 1)
   IF last_date = today_utc THEN
     RETURN;
   END IF;
 
+  -- Consecutive day: increment; first time (NULL) or gap: set to 1
   IF last_date = today_utc - 1 THEN
     new_streak := cur_streak + 1;
   ELSE

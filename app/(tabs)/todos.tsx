@@ -1,7 +1,9 @@
 import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { InboxStyleTaskPage } from '@/components/inbox-style-task-page';
-import { ScreenLayout } from '@/components/screen-layout';
 import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { TodosListTabs } from '@/components/todos-list-tabs';
+import { useTopBarSecondaryContent } from '@/components/top-bar-context';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useLists } from '@/hooks/use-lists';
 import { useTodosListStore } from '@/stores/todos-list-store';
@@ -24,6 +26,7 @@ export default function TodosScreen() {
   const userId = session?.user?.id;
   const { lists, createList } = useLists(userId);
   const { selectedListId, setSelectedListId, hydrate, hydrated } = useTodosListStore();
+  const { setSecondaryContent } = useTopBarSecondaryContent();
 
   const [switcherSheetVisible, setSwitcherSheetVisible] = useState(false);
   const [newListModalVisible, setNewListModalVisible] = useState(false);
@@ -58,6 +61,19 @@ export default function TodosScreen() {
     setSwitcherSheetVisible(false);
   };
 
+  useEffect(() => {
+    if (!hydrated) return;
+    setSecondaryContent(
+      <TodosListTabs
+        lists={lists.map((l) => ({ id: l.id, name: l.name, color: l.color }))}
+        effectiveListId={effectiveListId}
+        setSelectedListId={setSelectedListId}
+        onOpenListSwitcher={() => setSwitcherSheetVisible(true)}
+      />
+    );
+    return () => setSecondaryContent(null);
+  }, [hydrated, lists, effectiveListId, setSecondaryContent, setSelectedListId]);
+
   const handleOpenNewList = () => {
     setSwitcherSheetVisible(false);
     setNewListModalVisible(true);
@@ -83,30 +99,16 @@ export default function TodosScreen() {
 
   if (!hydrated) {
     return (
-      <ScreenLayout title="To Do's" scroll={false}>
+      <ThemedView style={styles.screenWrap}>
         <View style={styles.loaderWrap}>
           <ActivityIndicator size="large" color={INBOX_COLOR} />
         </View>
-      </ScreenLayout>
+      </ThemedView>
     );
   }
 
   return (
-    <ScreenLayout title="To Do's" scroll={false}>
-      <View style={styles.switcherRowWrap}>
-        <Pressable
-          style={styles.switcherRow}
-          onPress={() => setSwitcherSheetVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`Current list: ${displayTitle}. Tap to switch list.`}>
-          <View style={[styles.switcherDot, { backgroundColor: fabColor }]} />
-          <ThemedText style={styles.switcherTitle} numberOfLines={1}>
-            {displayTitle}
-          </ThemedText>
-          <MaterialIcons name="arrow-drop-down" size={24} color="#9BA1A6" />
-        </Pressable>
-      </View>
-
+    <ThemedView style={styles.screenWrap}>
       <View style={styles.taskPageWrap}>
         <InboxStyleTaskPage
           title={displayTitle}
@@ -206,42 +208,19 @@ export default function TodosScreen() {
           </Pressable>
         </View>
       </Modal>
-    </ScreenLayout>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
+  screenWrap: {
+    flex: 1,
+    backgroundColor: '#151718',
+  },
   loaderWrap: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  switcherRowWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  switcherRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1f2937',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    gap: 10,
-  },
-  switcherDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  switcherTitle: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#ECEDEE',
   },
   taskPageWrap: {
     flex: 1,

@@ -32,6 +32,8 @@ export function StreakRecorder() {
     const { error, oldStreak, newStreak } = await recordStreakActivity();
     if (error) {
       console.warn('[StreakRecorder] record_streak_activity failed:', error);
+      // Still refetch so UI shows latest from DB (e.g. if updated on another device)
+      queryClient.invalidateQueries({ queryKey: profileKeys.all(userId) });
       return;
     }
     queryClient.invalidateQueries({ queryKey: profileKeys.all(userId) });

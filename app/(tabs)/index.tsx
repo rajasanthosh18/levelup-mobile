@@ -111,7 +111,9 @@ export default function HabitsScreen() {
 
   if (error) {
     return (
-      <ThemedView className="flex-1 bg-[#151718] px-4 pt-4">
+      <ThemedView
+        className="flex-1 bg-[#151718] px-4"
+        style={{ paddingTop: insets.top + 16 }}>
         <ThemedText type="subtitle" className="mb-4">
           Habits
         </ThemedText>
@@ -122,7 +124,9 @@ export default function HabitsScreen() {
 
   if (loading) {
     return (
-      <ThemedView className="flex-1 bg-[#151718] px-4 pt-4">
+      <ThemedView
+        className="flex-1 bg-[#151718] px-4"
+        style={{ paddingTop: insets.top + 16 }}>
         <ThemedText type="subtitle" className="mb-4">
           Habits
         </ThemedText>
@@ -137,7 +141,7 @@ export default function HabitsScreen() {
         className="flex-1"
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingTop: 8,
+          paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 100,
         }}
         showsVerticalScrollIndicator={false}>
