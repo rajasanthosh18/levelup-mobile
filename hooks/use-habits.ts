@@ -62,38 +62,59 @@ export function isDueToday(habit: HabitRow): boolean {
 export function getStreakForHabit(
   habitId: string,
   completions: HabitCompletionRow[],
-  habit: HabitRow
+  _habit: HabitRow
 ): { current: number; longest: number } {
   const byHabit = completions
     .filter((c) => c.habit_id === habitId)
-    .map((c) => c.completed_date)
-    .sort()
-    .reverse();
-  const uniqueDates = [...new Set(byHabit)];
+    .map((c) => c.completed_date);
+  const completedSet = new Set(byHabit);
+  const uniqueDates = [...completedSet].sort().reverse(); // newest first
 
+  const todayStr = getTodayDateString();
+  const MS_PER_DAY = 86400000;
+
+  // Current streak: count consecutive days ending today (including today)
   let current = 0;
+  const todayInSet = completedSet.has(todayStr);
+  if (todayInSet) {
+    // Use timestamp math to avoid invalid dates from setUTCDate (e.g. RangeError in toISOString)
+    let checkTs = Date.UTC(
+      parseInt(todayStr.slice(0, 4), 10),
+      parseInt(todayStr.slice(5, 7), 10) - 1,
+      parseInt(todayStr.slice(8, 10), 10)
+    );
+    if (Number.isFinite(checkTs)) {
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(checkTs);
+        const dateStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        if (!completedSet.has(dateStr)) break;
+        current++;
+        checkTs -= MS_PER_DAY;
+      }
+    }
+  }
+
+  // Longest streak: walk sorted dates and track longest run of consecutive days
   let longest = 0;
   let run = 0;
-  const todayStr = getTodayDateString();
-
   for (let i = 0; i < uniqueDates.length; i++) {
     const d = uniqueDates[i];
     const prev = i > 0 ? uniqueDates[i - 1] : null;
-    const prevDate = prev ? new Date(prev + 'Z') : null;
-    const currDate = new Date(d + 'Z');
-    const dayDiff = prev
-      ? Math.round((currDate.getTime() - prevDate!.getTime()) / 86400000)
-      : 1;
+    const prevTs = prev ? new Date(prev + 'Z').getTime() : null;
+    const currTs = new Date(d + 'Z').getTime();
+    if (!Number.isFinite(currTs)) continue;
+    const dayDiff =
+      prev !== null && Number.isFinite(prevTs)
+        ? Math.round((prevTs - currTs) / MS_PER_DAY)
+        : 1;
     if (dayDiff === 1) {
       run++;
     } else {
       run = 1;
     }
     longest = Math.max(longest, run);
-    if (d === todayStr || (i === 0 && d <= todayStr)) {
-      current = run;
-    }
   }
+
   return { current, longest };
 }
 

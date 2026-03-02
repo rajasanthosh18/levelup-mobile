@@ -93,17 +93,19 @@ export default function TodosScreen() {
 
   return (
     <ScreenLayout title="To Do's" scroll={false}>
-      <Pressable
-        style={styles.switcherRow}
-        onPress={() => setSwitcherSheetVisible(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`Current list: ${displayTitle}. Tap to switch list.`}>
-        <View style={[styles.switcherDot, { backgroundColor: fabColor }]} />
-        <ThemedText style={styles.switcherTitle} numberOfLines={1}>
-          {displayTitle}
-        </ThemedText>
-        <MaterialIcons name="arrow-drop-down" size={24} color="#9BA1A6" />
-      </Pressable>
+      <View style={styles.switcherRowWrap}>
+        <Pressable
+          style={styles.switcherRow}
+          onPress={() => setSwitcherSheetVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Current list: ${displayTitle}. Tap to switch list.`}>
+          <View style={[styles.switcherDot, { backgroundColor: fabColor }]} />
+          <ThemedText style={styles.switcherTitle} numberOfLines={1}>
+            {displayTitle}
+          </ThemedText>
+          <MaterialIcons name="arrow-drop-down" size={24} color="#9BA1A6" />
+        </Pressable>
+      </View>
 
       <View style={styles.taskPageWrap}>
         <InboxStyleTaskPage
@@ -214,12 +216,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  switcherRowWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
   switcherRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#1f2937',
     borderRadius: 12,
-    marginBottom: 12,
     paddingVertical: 12,
     paddingHorizontal: 16,
     gap: 10,

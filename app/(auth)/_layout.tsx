@@ -15,7 +15,7 @@ export default function AuthLayout() {
   }
 
   if (isLoggedIn) {
-    return <Redirect href="/(app)/(tabs)" />;
+    return <Redirect href="/(tabs)" />;
   }
 
   return <Slot />;

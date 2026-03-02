@@ -38,7 +38,7 @@ export default function GoogleSignInButton() {
 
   useEffect(() => {
     if (session != null && navigateWhenSessionReady) {
-      router.replace('/(app)/(tabs)' as Parameters<typeof router.replace>[0]);
+      router.replace('/(tabs)');
       setNavigateWhenSessionReady(false);
     }
   }, [session, navigateWhenSessionReady]);

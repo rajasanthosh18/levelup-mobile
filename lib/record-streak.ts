@@ -11,10 +11,14 @@ export async function recordStreakActivity(): Promise<{
   oldStreak: number;
   newStreak: number;
 }> {
-  const { data: before } = await supabase
+  const { data: before, error: fetchError } = await supabase
     .from('profiles')
     .select('current_streak')
-    .single();
+    .maybeSingle();
+
+  if (fetchError) {
+    return { error: fetchError.message, oldStreak: 0, newStreak: 0 };
+  }
 
   const oldStreak = (before?.current_streak ?? 0) as number;
 
@@ -23,10 +27,14 @@ export async function recordStreakActivity(): Promise<{
     return { error: error.message, oldStreak, newStreak: oldStreak };
   }
 
-  const { data: after } = await supabase
+  const { data: after, error: afterError } = await supabase
     .from('profiles')
     .select('current_streak')
-    .single();
+    .maybeSingle();
+
+  if (afterError) {
+    return { error: afterError.message, oldStreak, newStreak: oldStreak };
+  }
 
   const newStreak = (after?.current_streak ?? oldStreak) as number;
 
